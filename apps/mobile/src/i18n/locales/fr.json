@@ -1,0 +1,77 @@
+{
+  "common": {
+    "appName": "AuraHealth",
+    "tagline": "Assistant IA en Santé Intégrative",
+    "continue": "Continuer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "disclaimer": "AuraHealth fournit des informations éducatives et ne remplace pas un professionnel de santé.",
+    "emergencyCall": "Assistance d'urgence"
+  },
+  "onboarding": {
+    "step1Title": "Intelligence Santé Intégrative",
+    "step1Desc": "Alliez la médecine fonctionnelle moderne et la médecine traditionnelle (MTC) pour comprendre votre équilibre physiologique.",
+    "step2Title": "Avertissement Médical et Sécurité",
+    "step2Desc": "AuraHealth ne pose aucun diagnostic et ne prescrit aucun médicament. Consultez toujours votre médecin pour toute décision clinique.",
+    "disclaimerCheck": "Je comprends et accepte qu'AuraHealth fournit uniquement des informations de bien-être sans remplacer un avis médical.",
+    "step3Title": "Consentement Explicite Données de Santé",
+    "step3Desc": "Votre profil et vos bilans sont chiffrés. Aucune donnée n'est cédée à des fins publicitaires ou à des tiers.",
+    "consentCheck": "J'accepte expressément le traitement sécurisé de mes données de santé pour obtenir des analyses personnalisées.",
+    "getStarted": "Démarrer"
+  },
+  "auth": {
+    "login": "Connexion",
+    "signup": "Créer un compte",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "googleSignIn": "Continuer avec Google",
+    "appleSignIn": "Continuer avec Apple",
+    "noAccount": "Pas encore de compte ? S'inscrire",
+    "haveAccount": "Déjà un compte ? Se connecter"
+  },
+  "tabs": {
+    "home": "Accueil",
+    "reports": "Analyses",
+    "history": "Historique",
+    "profile": "Profil"
+  },
+  "home": {
+    "greeting": "Bonjour",
+    "askPlaceholder": "Posez une question ou décrivez vos symptômes...",
+    "scanReport": "Analyser un bilan biologique",
+    "suggestionsTitle": "Suggestions",
+    "chip1": "Expliquer un taux bas de Ferritine",
+    "chip2": "Vision MTC de la fatigue d'après-midi",
+    "chip3": "Approche fonctionnelle de la thyroïde",
+    "chip4": "Soutien nutritionnel contre l'inflammation"
+  },
+  "profile": {
+    "title": "Profil de Santé",
+    "firstName": "Prénom",
+    "birthDate": "Date de naissance",
+    "sex": "Sexe biologique",
+    "female": "Femme",
+    "male": "Homme",
+    "other": "Autre",
+    "height": "Taille (cm)",
+    "weight": "Poids (kg)",
+    "pregnant": "Enceinte",
+    "conditions": "Antécédents / Conditions médicales",
+    "allergies": "Allergies",
+    "medications": "Traitements et suppléments en cours",
+    "lifestyle": "Mode de vie et habitudes",
+    "goals": "Objectifs santé",
+    "savedSuccess": "Profil de santé enregistré avec succès"
+  },
+  "emergency": {
+    "title": "Urgence Médicale Détectée",
+    "warning": "Si vous ressentez une douleur thoracique aiguë, une difficulté respiratoire, des signes d'AVC ou un danger vital immédiat, contactez les services d'urgence sans attendre.",
+    "callTunisia": "Appeler les urgences en Tunisie (190 SAMU / 198 Protection Civile)",
+    "callFrance": "Appeler les urgences en France (15 SAMU / 112 Européen)",
+    "callUS": "Appeler les urgences aux États-Unis (911)",
+    "callUK": "Appeler les urgences au Royaume-Uni (999)"
+  }
+}

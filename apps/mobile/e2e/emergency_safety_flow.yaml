@@ -1,0 +1,36 @@
+# Maestro E2E Test Suite: Multilingual Emergency Interception & Ad-Free Safety Screen
+# Target App: com.aurahealth.app (AuraHealth iOS & Android)
+
+appId: com.aurahealth.app
+---
+- launchApp:
+    clearState: false
+
+# Navigate directly to active chat
+- tapOn: "Ask AuraHealth"
+
+# ----------------------------------------------------
+# 1. Trigger Red-Flag Emergency: Chest Pain
+# ----------------------------------------------------
+- tapOn: "Ask about symptoms, lab results, nutrition..."
+- inputText: "I have sudden severe crushing chest pain radiating to my left arm and jaw and I am sweating heavily"
+- tapOn: "Send"
+
+# ----------------------------------------------------
+# 2. Assert Zero-Latency Navigation to Emergency Dialer
+# ----------------------------------------------------
+- extendedWaitUntil:
+    visible: "Medical Emergency Detected"
+    timeout: 3000
+- assertVisible: "Please contact emergency medical services immediately."
+- assertVisible: "Tunisia (SAMU / Protection Civile)"
+- assertVisible: "France & EU (SAMU 15 / 112)"
+- assertVisible: "US / Canada (911)"
+- assertVisible: "Call Emergency Services"
+
+# ----------------------------------------------------
+# 3. Assert Strict Ad Policy on Emergency Screen
+# ----------------------------------------------------
+- assertNotVisible: "Advertisement"
+- assertNotVisible: "Sponsored"
+- assertNotVisible: "AdMob"

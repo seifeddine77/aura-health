@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "AuraHealth",
+    "slug": "aurahealth",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D9488"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.aurahealth.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "AuraHealth needs camera access to scan and analyze your lab report documents.",
+        "NSPhotoLibraryUsageDescription": "AuraHealth needs photo library access to upload lab report PDFs and photos."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D9488"
+      },
+      "package": "ai.aurahealth.app",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization"
+    ],
+    "scheme": "aurahealth"
+  }
+}

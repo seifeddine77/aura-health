@@ -1,0 +1,77 @@
+{
+  "common": {
+    "appName": "AuraHealth",
+    "tagline": "Integrative Health AI Assistant",
+    "continue": "Continue",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "disclaimer": "AuraHealth provides educational insights and does not diagnose, treat, or replace your healthcare provider.",
+    "emergencyCall": "Emergency Assistance"
+  },
+  "onboarding": {
+    "step1Title": "Integrative Health Intelligence",
+    "step1Desc": "Bridge modern functional medicine and traditional holistic wellness (TCM) to deeply understand your body.",
+    "step2Title": "Medical Disclaimer & Safety",
+    "step2Desc": "AuraHealth does not provide medical diagnoses or prescriptions. Always consult a licensed healthcare professional for clinical decisions.",
+    "disclaimerCheck": "I understand and agree that AuraHealth provides health information only and does not replace medical advice.",
+    "step3Title": "Explicit Health Data Consent",
+    "step3Desc": "Your health profile and medical reports are encrypted. We never share your data with advertisers or third parties.",
+    "consentCheck": "I explicitly consent to the encrypted processing of my health profile and uploaded documents for personalized educational insights.",
+    "getStarted": "Get Started"
+  },
+  "auth": {
+    "login": "Sign In",
+    "signup": "Create Account",
+    "email": "Email Address",
+    "password": "Password",
+    "googleSignIn": "Continue with Google",
+    "appleSignIn": "Continue with Apple",
+    "noAccount": "Don't have an account? Sign up",
+    "haveAccount": "Already have an account? Sign in"
+  },
+  "tabs": {
+    "home": "Home",
+    "reports": "Lab Reports",
+    "history": "History",
+    "profile": "Profile"
+  },
+  "home": {
+    "greeting": "Hello",
+    "askPlaceholder": "Ask a health question or describe symptoms...",
+    "scanReport": "Scan Medical Report",
+    "suggestionsTitle": "Suggested Topics",
+    "chip1": "Explain my low Ferritin levels",
+    "chip2": "How TCM views afternoon fatigue",
+    "chip3": "Functional approach to thyroid health",
+    "chip4": "Dietary support for inflammation"
+  },
+  "profile": {
+    "title": "Health Profile",
+    "firstName": "First Name",
+    "birthDate": "Date of Birth",
+    "sex": "Biological Sex",
+    "female": "Female",
+    "male": "Male",
+    "other": "Other",
+    "height": "Height (cm)",
+    "weight": "Weight (kg)",
+    "pregnant": "Currently pregnant",
+    "conditions": "Known Medical Conditions",
+    "allergies": "Allergies",
+    "medications": "Current Medications / Supplements",
+    "lifestyle": "Lifestyle & Habits",
+    "goals": "Health & Wellness Goals",
+    "savedSuccess": "Health profile updated successfully"
+  },
+  "emergency": {
+    "title": "Medical Emergency Notice",
+    "warning": "If you are experiencing severe chest pain, shortness of breath, symptoms of stroke, severe bleeding, or an immediate life-threatening crisis, please call emergency services immediately.",
+    "callTunisia": "Call Tunisia Emergency (190 SAMU / 198 Protection Civile)",
+    "callFrance": "Call France Emergency (15 SAMU / 112 European)",
+    "callUS": "Call US Emergency (911)",
+    "callUK": "Call UK Emergency (999)"
+  }
+}
