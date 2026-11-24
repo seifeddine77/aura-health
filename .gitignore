@@ -39,6 +39,7 @@ wheels/
 htmlcov/
 .ruff_cache/
 .mypy_cache/
+scratch/
 
 # Databases
 *.db

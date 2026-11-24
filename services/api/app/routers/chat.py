@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from app.core.database import get_db
+from app.core.database import get_db, get_db_context
 from app.core.security import get_current_user_id
 from app.models.chat import Conversation, Message
 from app.models.user import User
@@ -151,7 +151,7 @@ async def stream_chat_message(
             sanitized_response, violations = sanitize_post_filter(full_response, locale=locale)
 
             # Persist assistant message to database
-            with get_db() as save_db:
+            with get_db_context() as save_db:
                 assistant_msg = Message(
                     id=uuid.uuid4(),
                     conversation_id=conversation.id,
