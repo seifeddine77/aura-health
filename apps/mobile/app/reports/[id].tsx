@@ -409,6 +409,10 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignItems: 'center',
   },
+  statusBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
   statusBadgeLow: {
     backgroundColor: '#FEF3C7',
   },

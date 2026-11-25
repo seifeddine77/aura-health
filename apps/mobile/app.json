@@ -35,6 +35,9 @@
       "expo-router",
       "expo-localization"
     ],
+    "web": {
+      "bundler": "metro"
+    },
     "scheme": "aurahealth"
   }
 }
