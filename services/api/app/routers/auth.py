@@ -38,7 +38,7 @@ def get_or_create_dev_token(
     from app.services.user_service import record_user_consent
 
     uid = uuid.UUID(body.user_id) if body.user_id else uuid.uuid4()
-    get_or_create_user(db, user_id=uid, email=str(body.email), locale="fr")
+    get_or_create_user(db, user_id=uid, email=str(body.email), locale="en")
     record_user_consent(db, user_id=uid, consent_type="disclaimer", policy_version="1.0")
     record_user_consent(db, user_id=uid, consent_type="health_data", policy_version="1.0")
     db.commit()

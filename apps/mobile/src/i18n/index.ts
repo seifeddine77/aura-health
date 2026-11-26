@@ -25,14 +25,12 @@ const getInitialLocale = (): string => {
   return 'en';
 };
 
-const initialLang = getInitialLocale();
-
 i18n
   .use(initReactI18next)
   .init({
     compatibilityJSON: 'v3',
     resources,
-    lng: initialLang,
+    lng: 'en',
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,

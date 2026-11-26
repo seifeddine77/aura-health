@@ -144,7 +144,7 @@ export default function OnboardingScreen() {
             onPress={() => router.push('/(auth)/login')}
           >
             <Text style={styles.loginLinkText}>
-              Vous avez déjà un compte ? <Text style={styles.loginHighlight}>Se connecter</Text>
+              Already have an account? <Text style={styles.loginHighlight}>Sign in</Text>
             </Text>
           </TouchableOpacity>
         )}

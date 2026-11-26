@@ -54,7 +54,7 @@ export default function HomeScreen() {
               style={styles.headerLoginBtn}
               onPress={() => router.push('/(auth)/login')}
             >
-              <Text style={styles.headerLoginBtnText}>👤 Connexion</Text>
+              <Text style={styles.headerLoginBtnText}>👤 Sign In</Text>
             </TouchableOpacity>
           </View>
           <Text style={[Typography.body, styles.subtitle]}>

@@ -29,10 +29,10 @@ export default function ProfileScreen() {
   const [height, setHeight] = useState('168');
   const [weight, setWeight] = useState('62.5');
   const [pregnant, setPregnant] = useState(false);
-  const [conditions, setConditions] = useState('Fatigue matinale persistante, Hypothyroïdie fruste');
-  const [allergies, setAllergies] = useState('Pénicilline');
-  const [medications, setMedications] = useState('Levothyroxine 50µg, Vitamine D3 2000UI');
-  const [goals, setGoals] = useState('Retrouver mon énergie matinale, Optimiser mon sommeil profond');
+  const [conditions, setConditions] = useState('Chronic morning fatigue, Subclinical hypothyroidism');
+  const [allergies, setAllergies] = useState('Penicillin');
+  const [medications, setMedications] = useState('Levothyroxine 50µg, Vitamin D3 2000IU');
+  const [goals, setGoals] = useState('Boost morning vitality, Optimize restorative deep sleep');
 
   useEffect(() => {
     fetchProfile();
@@ -119,17 +119,17 @@ export default function ProfileScreen() {
 
         {/* Account & Login Card */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionHeader}>Compte & Authentification</Text>
+          <Text style={styles.sectionHeader}>Account & Authentication</Text>
           <View style={styles.accountRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.accountLabel}>Statut du compte :</Text>
+              <Text style={styles.accountLabel}>Signed in as:</Text>
               <Text style={styles.accountEmail}>demo@aurahealth.ai</Text>
             </View>
             <TouchableOpacity
               style={styles.loginBtn}
               onPress={() => router.push('/(auth)/login')}
             >
-              <Text style={styles.loginBtnText}>Se connecter / Changer</Text>
+              <Text style={styles.loginBtnText}>Sign In / Switch</Text>
             </TouchableOpacity>
           </View>
         </View>

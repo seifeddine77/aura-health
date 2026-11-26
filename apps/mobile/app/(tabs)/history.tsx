@@ -22,17 +22,17 @@ interface ConversationItem {
 const DEMO_CONVERSATIONS: ConversationItem[] = [
   {
     id: 'demo-fatigue-tsh',
-    title: 'Fatigue matinale & bilan thyroïdien TSH',
+    title: 'Morning fatigue & TSH thyroid panel analysis',
     updated_at: '2026-11-22T09:30:00Z',
   },
   {
     id: 'demo-sleep-magnesium',
-    title: 'Amélioration du sommeil profond & magnésium bisglycinate',
+    title: 'Deep sleep optimization & magnesium bisglycinate',
     updated_at: '2026-11-18T14:15:00Z',
   },
   {
     id: 'demo-gut-inflammation',
-    title: 'Perméabilité intestinale et vision Rate-Estomac en MTC',
+    title: 'Gut health & Spleen-Stomach energetic balance in TCM',
     updated_at: '2026-11-10T18:00:00Z',
   },
 ];

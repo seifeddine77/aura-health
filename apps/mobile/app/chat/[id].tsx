@@ -46,27 +46,27 @@ export default function ChatScreen() {
         {
           id: '1',
           role: 'user',
-          content: 'J’ai une fatigue persistante le matin et ma TSH est à 3.85 mIU/L. Que comprendre de manière intégrative ?',
+          content: 'I have persistent morning fatigue and my TSH level is 3.85 mIU/L. How can I understand this integratively?',
         },
         {
           id: '2',
           role: 'assistant',
-          content: `### 1. Résumé Clair
-Une TSH à 3.85 mIU/L se situe dans l'intervalle conventionnel standard (0.4–4.5 mIU/L), mais peut refléter en médecine fonctionnelle un fonctionnement thyroïdien ralenti, surtout face à une fatigue matinale tenace.
+          content: `### 1. Plain Summary
+A TSH level of 3.85 mIU/L falls within the broad conventional laboratory reference range (0.4–4.5 mIU/L), but in functional medicine it often reflects subclinical thyroid slowing, especially when accompanied by morning lethargy.
 
-### 2. Contexte Conventionnel & Fonctionnel
-La TSH (Thyroid Stimulating Hormone) est le signal hypophysaire régulant la thyroïde. Un niveau proche du seuil haut justifie souvent d'évaluer la conversion périphérique vers la T3 libre active et de vérifier la ferritine et la vitamine D.
+### 2. Conventional & Functional Context
+TSH (Thyroid Stimulating Hormone) is the pituitary messenger that signals your thyroid gland. A level in the upper quartile often warrants testing free active hormones (Free T3, Free T4) and anti-TPO antibodies, alongside cellular iron (Ferritin) and Vitamin D reserves.
 
-### 3. Perspectives Intégratives & MTC
-• **Approche Fonctionnelle** : Soutien des cofacteurs métaboliques (Sélénium 100-200µg, Zinc, Fer).
-• **Perspective Traditionnelle Chinoise** : La fatigue au réveil est rattachée à une insuffisance de Yang du Rein et de Qi de la Rate. Favoriser une alimentation tiède et digeste le matin (porridges chauds, infusions de gingembre).
+### 3. Integrative Perspectives & TCM
+• **Functional Medicine**: Ensure adequate cofactors for T4-to-T3 conversion (Selenium 100–200 mcg, Zinc, cellular iron).
+• **Traditional Chinese Medicine**: Morning fatigue is frequently correlated with Kidney Yang and Spleen Qi deficiency. Favor warming, easily digestible cooked breakfasts (warm oatmeal, fresh ginger tea) and avoid cold or raw iced foods in the morning.
 
-### 4. Questions pour Votre Médecin
-1. "Pouvons-nous doser la T3 libre, la T4 libre et les anticorps anti-TPO ?"
-2. "Ma ferritine est-elle suffisante pour assurer une bonne oxygénation cellulaire ?"
+### 4. Questions for Your Doctor
+1. "Could we evaluate Free T3, Free T4, and thyroid antibody levels (anti-TPO)?"
+2. "Are my ferritin and Vitamin D levels optimal to support thyroid hormone conversion?"
 
 ---
-*Avertissement : AuraHealth fournit des informations éducatives et ne remplace pas un avis médical.*`,
+*Disclaimer: AuraHealth provides educational health information only and does not provide medical diagnosis or treatment.*`,
         },
       ]);
     }

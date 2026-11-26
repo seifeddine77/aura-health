@@ -39,10 +39,10 @@ const DEMO_REPORTS: ReportItem[] = [
     report_date: '2026-10-14',
     status: 'completed',
     results: [
-      { marker_name: 'Cholestérol Total', value: 215.0, unit: 'mg/dL', status: 'high' },
-      { marker_name: 'HDL (Bon cholestérol)', value: 58.0, unit: 'mg/dL', status: 'normal' },
-      { marker_name: 'Triglycérides', value: 110.0, unit: 'mg/dL', status: 'normal' },
-      { marker_name: 'CRP Ultra-sensible', value: 0.8, unit: 'mg/L', status: 'normal' },
+      { marker_name: 'Total Cholesterol', value: 215.0, unit: 'mg/dL', status: 'high' },
+      { marker_name: 'HDL (Good Cholesterol)', value: 58.0, unit: 'mg/dL', status: 'normal' },
+      { marker_name: 'Triglycerides', value: 110.0, unit: 'mg/dL', status: 'normal' },
+      { marker_name: 'High-Sensitivity CRP', value: 0.8, unit: 'mg/L', status: 'normal' },
     ],
   },
 ];
