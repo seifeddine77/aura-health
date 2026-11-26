@@ -48,7 +48,15 @@ export default function HomeScreen() {
 
         {/* Header Greeting */}
         <View style={styles.header}>
-          <Text style={[Typography.h1, styles.greeting]}>{t('home.greeting')}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[Typography.h1, styles.greeting]}>{t('home.greeting')}</Text>
+            <TouchableOpacity
+              style={styles.headerLoginBtn}
+              onPress={() => router.push('/(auth)/login')}
+            >
+              <Text style={styles.headerLoginBtnText}>👤 Connexion</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={[Typography.body, styles.subtitle]}>
             Explore your health through modern functional and traditional perspectives.
           </Text>
@@ -147,6 +155,19 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: 20,
+  },
+  headerLoginBtn: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  headerLoginBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.text,
   },
   greeting: {
     color: Colors.text,

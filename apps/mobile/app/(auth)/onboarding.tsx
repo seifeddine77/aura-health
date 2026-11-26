@@ -137,6 +137,17 @@ export default function OnboardingScreen() {
             {step === 3 ? t('onboarding.getStarted') : t('common.continue')}
           </Text>
         </TouchableOpacity>
+
+        {step === 1 && (
+          <TouchableOpacity
+            style={styles.loginLink}
+            onPress={() => router.push('/(auth)/login')}
+          >
+            <Text style={styles.loginLinkText}>
+              Vous avez déjà un compte ? <Text style={styles.loginHighlight}>Se connecter</Text>
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -257,6 +268,19 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#FFFFFF',
     fontSize: 16,
+    fontWeight: '700',
+  },
+  loginLink: {
+    marginTop: 14,
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  loginLinkText: {
+    fontSize: 14,
+    color: Colors.textMuted,
+  },
+  loginHighlight: {
+    color: Colors.primary,
     fontWeight: '700',
   },
 });

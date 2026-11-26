@@ -11,6 +11,7 @@ import {
   Switch,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'expo-router';
 import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
 import { useProfileStore, HealthProfile } from '../../src/store/profileStore';
@@ -19,6 +20,7 @@ import { apiClient } from '../../src/services/apiClient';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const { profile, fetchProfile, saveProfile, isLoading, isSaved } = useProfileStore();
 
   const [firstName, setFirstName] = useState('Sarah');
@@ -114,6 +116,23 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[Typography.h1, styles.screenTitle]}>{t('profile.title')}</Text>
+
+        {/* Account & Login Card */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionHeader}>Compte & Authentification</Text>
+          <View style={styles.accountRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.accountLabel}>Statut du compte :</Text>
+              <Text style={styles.accountEmail}>demo@aurahealth.ai</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.loginBtn}
+              onPress={() => router.push('/(auth)/login')}
+            >
+              <Text style={styles.loginBtnText}>Se connecter / Changer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {/* Language Selection */}
         <View style={styles.sectionCard}>
@@ -393,5 +412,32 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     color: Colors.dangerDark,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  accountLabel: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    marginBottom: 2,
+  },
+  accountEmail: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  loginBtn: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  loginBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 12,
   },
 });

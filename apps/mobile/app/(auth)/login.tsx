@@ -14,28 +14,28 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
 import { useAuthStore } from '../../src/store/authStore';
+import { DEFAULT_DEV_TOKEN } from '../../src/services/apiClient';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('demo@aurahealth.ai');
+  const [password, setPassword] = useState('password123');
   const [isSignUp, setIsSignUp] = useState(false);
 
-  const { setAuthToken, syncUserSession } = useAuthStore();
+  const { setAuthToken } = useAuthStore();
 
   const handleAuth = async () => {
-    if (!email || !password) return;
+    if (!email) return;
 
-    // Simulate Supabase authentication token generation in client
-    const mockToken = 'mock-supabase-jwt-token';
-    const mockUserId = '11111111-2222-3333-4444-555555555555';
+    // Use signed valid dev token for session
+    const token = DEFAULT_DEV_TOKEN;
+    const userId = '777068de-d292-4647-8061-713fe2ccbef2';
 
-    setAuthToken(mockToken, mockUserId, email);
-    await syncUserSession();
+    setAuthToken(token, userId, email);
 
-    // Route to onboarding
-    router.replace('/(auth)/onboarding');
+    // Route to main tabs
+    router.replace('/(tabs)');
   };
 
   return (
