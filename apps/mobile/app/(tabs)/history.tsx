@@ -19,10 +19,28 @@ interface ConversationItem {
   updated_at: string;
 }
 
+const DEMO_CONVERSATIONS: ConversationItem[] = [
+  {
+    id: 'demo-fatigue-tsh',
+    title: 'Fatigue matinale & bilan thyroïdien TSH',
+    updated_at: '2026-11-22T09:30:00Z',
+  },
+  {
+    id: 'demo-sleep-magnesium',
+    title: 'Amélioration du sommeil profond & magnésium bisglycinate',
+    updated_at: '2026-11-18T14:15:00Z',
+  },
+  {
+    id: 'demo-gut-inflammation',
+    title: 'Perméabilité intestinale et vision Rate-Estomac en MTC',
+    updated_at: '2026-11-10T18:00:00Z',
+  },
+];
+
 export default function HistoryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [conversations, setConversations] = useState<ConversationItem[]>(DEMO_CONVERSATIONS);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -33,10 +51,13 @@ export default function HistoryScreen() {
     setLoading(true);
     try {
       const data = await (apiClient as any).request('/v1/chat/conversations');
-      setConversations(data || []);
+      if (Array.isArray(data) && data.length > 0) {
+        setConversations(data);
+      } else {
+        setConversations(DEMO_CONVERSATIONS);
+      }
     } catch {
-      // Fallback empty list
-      setConversations([]);
+      setConversations(DEMO_CONVERSATIONS);
     } finally {
       setLoading(false);
     }

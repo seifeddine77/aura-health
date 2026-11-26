@@ -31,7 +31,7 @@ export default function HomeScreen() {
 
     // Navigate to chat with prompt parameter
     router.push({
-      pathname: '/(tabs)/history',
+      pathname: '/chat/new',
       params: { initialPrompt: textToSend },
     });
   };

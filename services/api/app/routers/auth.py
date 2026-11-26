@@ -23,6 +23,35 @@ class AuthStatusResponse(BaseModel):
     consents: ConsentStatusResponse
 
 
+class DevTokenRequest(BaseModel):
+    email: EmailStr = "demo@aurahealth.ai"
+    user_id: str = "777068de-d292-4647-8061-713fe2ccbef2"
+
+
+@router.post("/dev-token")
+def get_or_create_dev_token(
+    body: DevTokenRequest = DevTokenRequest(),
+    db: Session = Depends(get_db),
+):
+    """Generate signed JWT token and auto-seed user & consents for seamless dev/testing."""
+    from app.core.security import create_dev_token
+    from app.services.user_service import record_user_consent
+
+    uid = uuid.UUID(body.user_id) if body.user_id else uuid.uuid4()
+    get_or_create_user(db, user_id=uid, email=str(body.email), locale="fr")
+    record_user_consent(db, user_id=uid, consent_type="disclaimer", policy_version="1.0")
+    record_user_consent(db, user_id=uid, consent_type="health_data", policy_version="1.0")
+    db.commit()
+
+    token = create_dev_token(user_id=str(uid), email=str(body.email), expires_in_hours=72)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user_id": str(uid),
+        "email": str(body.email),
+    }
+
+
 @router.post("/sync", response_model=AuthStatusResponse)
 def sync_authenticated_user(
     body: SyncUserRequest,

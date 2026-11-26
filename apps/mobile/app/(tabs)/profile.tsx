@@ -21,16 +21,16 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const { profile, fetchProfile, saveProfile, isLoading, isSaved } = useProfileStore();
 
-  const [firstName, setFirstName] = useState('');
-  const [birthDate, setBirthDate] = useState('1990-01-01');
+  const [firstName, setFirstName] = useState('Sarah');
+  const [birthDate, setBirthDate] = useState('1992-06-15');
   const [sex, setSex] = useState<'female' | 'male' | 'other'>('female');
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
+  const [height, setHeight] = useState('168');
+  const [weight, setWeight] = useState('62.5');
   const [pregnant, setPregnant] = useState(false);
-  const [conditions, setConditions] = useState('');
-  const [allergies, setAllergies] = useState('');
-  const [medications, setMedications] = useState('');
-  const [goals, setGoals] = useState('');
+  const [conditions, setConditions] = useState('Fatigue matinale persistante, Hypothyroïdie fruste');
+  const [allergies, setAllergies] = useState('Pénicilline');
+  const [medications, setMedications] = useState('Levothyroxine 50µg, Vitamine D3 2000UI');
+  const [goals, setGoals] = useState('Retrouver mon énergie matinale, Optimiser mon sommeil profond');
 
   useEffect(() => {
     fetchProfile();

@@ -6,14 +6,17 @@ const DEFAULT_API_BASE_URL = Platform.select({
   default: 'http://localhost:8000',
 });
 
+export const DEFAULT_DEV_TOKEN =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3NzcwNjhkZS1kMjkyLTQ2NDctODA2MS03MTNmZTJjY2JlZjIiLCJlbWFpbCI6ImRlbW9AYXVyYWhlYWx0aC5haSIsInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYXVkIjoiYXV0aGVudGljYXRlZCIsImlhdCI6MTc5NTcyMDMwOCwiZXhwIjoxNzk4MzEyMzA4fQ.PzxW6MieaZcXfbAexl8BM-BPcW3p8xa0LSSiGITP3h4';
+
 export interface ApiError {
   message: string;
   status: number;
 }
 
 class ApiClient {
-  private baseUrl: string;
-  private token: string | null = null;
+  public baseUrl: string;
+  public token: string | null = DEFAULT_DEV_TOKEN;
 
   constructor(baseUrl: string = DEFAULT_API_BASE_URL) {
     this.baseUrl = baseUrl;

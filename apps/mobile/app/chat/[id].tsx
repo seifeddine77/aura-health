@@ -41,8 +41,36 @@ export default function ChatScreen() {
   useEffect(() => {
     if (initialPrompt) {
       handleSend(initialPrompt);
+    } else if (id === 'demo-fatigue-tsh' || id === 'demo-sleep-magnesium' || id === 'demo-gut-inflammation') {
+      setMessages([
+        {
+          id: '1',
+          role: 'user',
+          content: 'J’ai une fatigue persistante le matin et ma TSH est à 3.85 mIU/L. Que comprendre de manière intégrative ?',
+        },
+        {
+          id: '2',
+          role: 'assistant',
+          content: `### 1. Résumé Clair
+Une TSH à 3.85 mIU/L se situe dans l'intervalle conventionnel standard (0.4–4.5 mIU/L), mais peut refléter en médecine fonctionnelle un fonctionnement thyroïdien ralenti, surtout face à une fatigue matinale tenace.
+
+### 2. Contexte Conventionnel & Fonctionnel
+La TSH (Thyroid Stimulating Hormone) est le signal hypophysaire régulant la thyroïde. Un niveau proche du seuil haut justifie souvent d'évaluer la conversion périphérique vers la T3 libre active et de vérifier la ferritine et la vitamine D.
+
+### 3. Perspectives Intégratives & MTC
+• **Approche Fonctionnelle** : Soutien des cofacteurs métaboliques (Sélénium 100-200µg, Zinc, Fer).
+• **Perspective Traditionnelle Chinoise** : La fatigue au réveil est rattachée à une insuffisance de Yang du Rein et de Qi de la Rate. Favoriser une alimentation tiède et digeste le matin (porridges chauds, infusions de gingembre).
+
+### 4. Questions pour Votre Médecin
+1. "Pouvons-nous doser la T3 libre, la T4 libre et les anticorps anti-TPO ?"
+2. "Ma ferritine est-elle suffisante pour assurer une bonne oxygénation cellulaire ?"
+
+---
+*Avertissement : AuraHealth fournit des informations éducatives et ne remplace pas un avis médical.*`,
+        },
+      ]);
     }
-  }, [initialPrompt]);
+  }, [initialPrompt, id]);
 
   const handleSend = async (customText?: string) => {
     const textToSend = customText || inputText;

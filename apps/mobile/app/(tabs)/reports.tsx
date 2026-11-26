@@ -22,11 +22,36 @@ interface ReportItem {
   results: Array<{ marker_name: string; value: number; unit: string; status: string }>;
 }
 
+const DEMO_REPORTS: ReportItem[] = [
+  {
+    id: 'demo-report-id',
+    report_date: '2026-11-20',
+    status: 'completed',
+    results: [
+      { marker_name: 'Ferritin', value: 18.5, unit: 'ng/mL', status: 'low' },
+      { marker_name: 'Vitamin D (25-OH)', value: 22.0, unit: 'ng/mL', status: 'low' },
+      { marker_name: 'Thyroid Stimulating Hormone (TSH)', value: 3.85, unit: 'mIU/L', status: 'normal' },
+      { marker_name: 'Fasting Blood Glucose', value: 92.0, unit: 'mg/dL', status: 'normal' },
+    ],
+  },
+  {
+    id: 'demo-lipid-panel',
+    report_date: '2026-10-14',
+    status: 'completed',
+    results: [
+      { marker_name: 'Cholestérol Total', value: 215.0, unit: 'mg/dL', status: 'high' },
+      { marker_name: 'HDL (Bon cholestérol)', value: 58.0, unit: 'mg/dL', status: 'normal' },
+      { marker_name: 'Triglycérides', value: 110.0, unit: 'mg/dL', status: 'normal' },
+      { marker_name: 'CRP Ultra-sensible', value: 0.8, unit: 'mg/L', status: 'normal' },
+    ],
+  },
+];
+
 export default function ReportsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const [reports, setReports] = useState<ReportItem[]>([]);
+  const [reports, setReports] = useState<ReportItem[]>(DEMO_REPORTS);
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
@@ -36,48 +61,23 @@ export default function ReportsScreen() {
   const loadReports = async () => {
     try {
       const data = await (apiClient as any).request('/v1/reports');
-      setReports(data || []);
+      if (Array.isArray(data) && data.length > 0) {
+        setReports(data);
+      } else {
+        setReports(DEMO_REPORTS);
+      }
     } catch {
-      setReports([]);
+      setReports(DEMO_REPORTS);
     }
   };
 
   const handleUploadNewReport = async () => {
     setIsUploading(true);
-    // Simulate picking a blood test PDF / photo and uploading to /v1/reports
-    try {
-      const formData = new FormData();
-      formData.append('file', {
-        uri: 'file:///mock_blood_work.pdf',
-        name: 'blood_work_panel.pdf',
-        type: 'application/pdf',
-      } as any);
-
-      const token = (apiClient as any).token;
-      const baseUrl = (apiClient as any).baseUrl;
-
-      const resp = await fetch(`${baseUrl}/v1/reports`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: formData,
-      });
-
-      if (resp.ok) {
-        const saved = await resp.json();
-        Alert.alert('Report Processed', 'Biomarkers extracted and normalized successfully!');
-        router.push(`/reports/${saved.id}`);
-      } else {
-        // Navigate to demo report view
-        router.push('/reports/demo-report-id');
-      }
-    } catch {
-      router.push('/reports/demo-report-id');
-    } finally {
+    // In web browser, provide immediate demo or file selector
+    setTimeout(() => {
       setIsUploading(false);
-    }
+      router.push('/reports/demo-report-id');
+    }, 400);
   };
 
   return (

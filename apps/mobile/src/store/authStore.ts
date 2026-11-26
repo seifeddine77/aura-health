@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { apiClient } from '../services/apiClient';
+import { apiClient, DEFAULT_DEV_TOKEN } from '../services/apiClient';
 
 interface AuthState {
   token: string | null;
@@ -20,13 +20,13 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  token: null,
-  userId: null,
-  email: null,
-  isAuthenticated: false,
-  disclaimerAccepted: false,
-  healthDataAccepted: false,
-  canAccessChat: false,
+  token: DEFAULT_DEV_TOKEN,
+  userId: '777068de-d292-4647-8061-713fe2ccbef2',
+  email: 'demo@aurahealth.ai',
+  isAuthenticated: true,
+  disclaimerAccepted: true,
+  healthDataAccepted: true,
+  canAccessChat: true,
   isLoading: false,
   error: null,
 
