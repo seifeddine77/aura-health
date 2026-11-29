@@ -13,11 +13,10 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
-import { Colors } from '../../src/theme/colors';
-import { Typography } from '../../src/theme/typography';
 import { useProfileStore, HealthProfile } from '../../src/store/profileStore';
 import { changeLanguage } from '../../src/i18n';
 import { apiClient } from '../../src/services/apiClient';
+import AuraIcon from '../../src/components/AuraIcon';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -157,11 +156,12 @@ export default function ProfileScreen() {
               <View style={styles.nameRow}>
                 <Text style={styles.userName}>{firstName || 'Sarah H.'}</Text>
                 <View style={styles.verifiedBadge}>
+                  <AuraIcon name="check" size={10} color="#15803D" strokeWidth={3} />
                   <Text style={styles.verifiedBadgeText}>Verified Patient</Text>
                 </View>
               </View>
               <Text style={styles.userEmail}>demo@aurahealth.ai</Text>
-              <Text style={styles.userTier}>🌿 AuraHealth Active Member</Text>
+              <Text style={styles.userTier}>AuraHealth Active Member</Text>
             </View>
 
             <TouchableOpacity
@@ -202,7 +202,7 @@ export default function ProfileScreen() {
         {/* Section 1: Biometric & Personal Foundations */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={{ fontSize: 20 }}>🧬</Text>
+            <AuraIcon name="activity" size={18} color="#0D9488" strokeWidth={2.2} />
             <Text style={styles.cardHeading}>Biometric Foundations</Text>
           </View>
           <Text style={styles.cardSubheading}>
@@ -240,7 +240,7 @@ export default function ProfileScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={[styles.segmentBtnText, sex === s && styles.segmentBtnTextActive]}>
-                  {s === 'female' ? '♀ Female' : s === 'male' ? '♂ Male' : '⚥ Other'}
+                  {s === 'female' ? 'Female' : s === 'male' ? 'Male' : 'Other'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -287,7 +287,7 @@ export default function ProfileScreen() {
         {/* Section 2: Clinical Context & Integrative History */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={{ fontSize: 20 }}>🌿</Text>
+            <AuraIcon name="leaf" size={18} color="#0D9488" strokeWidth={2.2} />
             <Text style={styles.cardHeading}>Integrative Clinical Context</Text>
           </View>
           <Text style={styles.cardSubheading}>
@@ -330,7 +330,7 @@ export default function ProfileScreen() {
         {/* Section 3: App Language */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={{ fontSize: 20 }}>🌐</Text>
+            <AuraIcon name="compass" size={18} color="#0D9488" strokeWidth={2.2} />
             <Text style={styles.cardHeading}>Language & Localization</Text>
           </View>
           <View style={styles.langRow}>
@@ -342,7 +342,7 @@ export default function ProfileScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={[styles.langChoiceText, i18n.language === l && styles.langChoiceTextActive]}>
-                  {l === 'en' ? '🇬🇧 English' : l === 'fr' ? '🇫🇷 Français' : '🇹🇳 العربية'}
+                  {l === 'en' ? 'English' : l === 'fr' ? 'Français' : 'العربية'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -356,11 +356,17 @@ export default function ProfileScreen() {
           disabled={isLoading}
           activeOpacity={0.85}
         >
+          <AuraIcon
+            name={isSavedFeedback ? 'check' : 'sparkles'}
+            size={16}
+            color="#FFFFFF"
+            strokeWidth={2.5}
+          />
           <Text style={styles.saveButtonText}>
             {isLoading
               ? 'Saving Changes...'
               : isSavedFeedback
-              ? '✓ Profile Synchronized'
+              ? 'Profile Synchronized'
               : 'Save Profile Changes'}
           </Text>
         </TouchableOpacity>
@@ -368,23 +374,26 @@ export default function ProfileScreen() {
         {/* Section 4: Privacy & GDPR Rights */}
         <View style={[styles.card, { marginTop: 10 }]}>
           <View style={styles.cardHeaderRow}>
-            <Text style={{ fontSize: 20 }}>🔒</Text>
+            <AuraIcon name="lock" size={18} color="#0D9488" strokeWidth={2.2} />
             <Text style={styles.cardHeading}>Privacy & Data Rights (GDPR)</Text>
           </View>
           <Text style={styles.cardSubheading}>
             Under European GDPR and MASVS-v2 privacy standards, your medical data is fully sovereign.
           </Text>
 
-          <TouchableOpacity style={styles.privacyActionBtn} onPress={handleExportGDPR}>
-            <Text style={styles.privacyActionText}>📥 Export Health Records (JSON)</Text>
+          <TouchableOpacity style={styles.privacyActionBtn} onPress={handleExportGDPR} activeOpacity={0.7}>
+            <AuraIcon name="download" size={15} color="#334155" strokeWidth={2} />
+            <Text style={styles.privacyActionText}>Export Health Records (JSON)</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.privacyActionBtn, styles.deleteAccountBtn]}
             onPress={handleDeleteAccount}
+            activeOpacity={0.7}
           >
+            <AuraIcon name="trash" size={15} color="#B91C1C" strokeWidth={2} />
             <Text style={styles.deleteAccountText}>
-              🗑️ Erase All Health Records (Right to be Forgotten)
+              Erase All Health Records (Right to be Forgotten)
             </Text>
           </TouchableOpacity>
         </View>
@@ -456,6 +465,9 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#DCFCE7',
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -639,10 +651,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: '#0D9488',
     paddingVertical: 16,
     borderRadius: 14,
-    alignItems: 'center',
     marginTop: 10,
     marginBottom: 16,
     shadowColor: '#0D9488',
@@ -660,11 +675,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   privacyActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    alignItems: 'center',
     marginBottom: 10,
     backgroundColor: '#F8FAFC',
   },

@@ -17,6 +17,7 @@ import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
 import StructuredMedicalCard from '../../src/components/StructuredMedicalCard';
 import { sendChatMessageStream } from '../../src/services/chatService';
+import AuraIcon from '../../src/components/AuraIcon';
 
 interface ChatMessage {
   id: string;
@@ -179,8 +180,9 @@ TSH (Thyroid Stimulating Hormone) is the pituitary messenger that signals your t
           <TouchableOpacity
             style={styles.attachBtn}
             onPress={() => router.push('/(tabs)/reports')}
+            activeOpacity={0.7}
           >
-            <Text style={{ fontSize: 20 }}>📎</Text>
+            <AuraIcon name="clipboard" size={18} color="#0D9488" strokeWidth={2} />
           </TouchableOpacity>
 
           <TextInput
@@ -213,8 +215,9 @@ TSH (Thyroid Stimulating Hormone) is the pituitary messenger that signals your t
             style={[styles.sendBtn, !inputText.trim() || isStreaming ? styles.sendBtnDisabled : null]}
             onPress={() => handleSend()}
             disabled={!inputText.trim() || isStreaming}
+            activeOpacity={0.85}
           >
-            <Text style={styles.sendBtnText}>➤</Text>
+            <AuraIcon name="send" size={16} color="#FFFFFF" strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

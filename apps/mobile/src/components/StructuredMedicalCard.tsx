@@ -7,8 +7,7 @@ import {
   Share,
   Platform,
 } from 'react-native';
-import { Colors } from '../theme/colors';
-import { Typography } from '../theme/typography';
+import AuraIcon, { IconName } from './AuraIcon';
 
 interface Props {
   content: string;
@@ -19,7 +18,8 @@ interface ParsedSection {
   type: 'summary' | 'conventional' | 'tcm' | 'suggestions' | 'questions' | 'warning' | 'general';
   title: string;
   badge: string;
-  icon: string;
+  iconName: IconName;
+  iconColor: string;
   badgeBg: string;
   badgeText: string;
   cardBorder: string;
@@ -28,10 +28,8 @@ interface ParsedSection {
 }
 
 export default function StructuredMedicalCard({ content }: Props) {
-  // Parsing logic
   const { sections, disclaimer, rawFallback } = parseMedicalContent(content);
 
-  // Expanded state map
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     sections.forEach((s) => {
@@ -67,21 +65,23 @@ export default function StructuredMedicalCard({ content }: Props) {
     }
   };
 
-  // If content has structured sections
   if (sections.length > 0) {
     return (
       <View style={styles.cardContainer}>
-        {/* Header Indicator */}
+        {/* Top Header Indicator Bar */}
         <View style={styles.topBadgeBar}>
           <View style={styles.integratedPill}>
-            <Text style={styles.integratedPillText}>🌿 Integrative Health Analysis</Text>
+            <AuraIcon name="sparkles" size={14} color="#0D9488" strokeWidth={2.2} />
+            <Text style={styles.integratedPillText}>Integrative Health Analysis</Text>
           </View>
           <View style={styles.badgeGroup}>
             <View style={styles.modernBadge}>
-              <Text style={styles.modernBadgeText}>🔬 Functional</Text>
+              <AuraIcon name="microscope" size={12} color="#0369A1" strokeWidth={2.2} />
+              <Text style={styles.modernBadgeText}>Functional</Text>
             </View>
             <View style={styles.tcmBadge}>
-              <Text style={styles.tcmBadgeText}>☯️ TCM</Text>
+              <AuraIcon name="compass" size={12} color="#B45309" strokeWidth={2.2} />
+              <Text style={styles.tcmBadgeText}>TCM</Text>
             </View>
           </View>
         </View>
@@ -104,7 +104,9 @@ export default function StructuredMedicalCard({ content }: Props) {
                 activeOpacity={0.7}
               >
                 <View style={styles.headerLeft}>
-                  <Text style={styles.sectionIcon}>{section.icon}</Text>
+                  <View style={[styles.sectionIconCircle, { backgroundColor: section.badgeBg }]}>
+                    <AuraIcon name={section.iconName} size={18} color={section.iconColor} strokeWidth={2.2} />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.sectionTitle}>{section.title}</Text>
                     <View style={[styles.badgeTag, { backgroundColor: section.badgeBg }]}>
@@ -114,7 +116,12 @@ export default function StructuredMedicalCard({ content }: Props) {
                     </View>
                   </View>
                 </View>
-                <Text style={styles.chevron}>{isOpen ? '▲' : '▼'}</Text>
+                <AuraIcon
+                  name={isOpen ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color="#64748B"
+                  strokeWidth={2}
+                />
               </TouchableOpacity>
 
               {/* Collapsible Content */}
@@ -127,9 +134,16 @@ export default function StructuredMedicalCard({ content }: Props) {
                     <TouchableOpacity
                       style={styles.microCopyBtn}
                       onPress={() => handleCopyText(section.body, section.id)}
+                      activeOpacity={0.7}
                     >
+                      <AuraIcon
+                        name={copiedStatus === section.id ? 'check' : 'copy'}
+                        size={12}
+                        color="#64748B"
+                        strokeWidth={2}
+                      />
                       <Text style={styles.microCopyText}>
-                        {copiedStatus === section.id ? '✓ Copied' : '📋 Copy'}
+                        {copiedStatus === section.id ? 'Copied' : 'Copy'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -142,22 +156,30 @@ export default function StructuredMedicalCard({ content }: Props) {
         {/* Clinical Disclaimer */}
         {disclaimer && (
           <View style={styles.disclaimerContainer}>
-            <Text style={styles.disclaimerIcon}>🛡️</Text>
+            <AuraIcon name="shield-check" size={16} color="#0D9488" strokeWidth={2} />
             <Text style={styles.disclaimerText}>{disclaimer}</Text>
           </View>
         )}
 
         {/* Global Toolbar */}
         <View style={styles.actionToolbar}>
-          <TouchableOpacity style={styles.toolBtn} onPress={handleShare}>
-            <Text style={styles.toolBtnText}>📤 Share Report</Text>
+          <TouchableOpacity style={styles.toolBtn} onPress={handleShare} activeOpacity={0.7}>
+            <AuraIcon name="share" size={13} color="#475569" strokeWidth={2} />
+            <Text style={styles.toolBtnText}>Share Report</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.toolBtn}
             onPress={() => handleCopyText(content, 'all')}
+            activeOpacity={0.7}
           >
+            <AuraIcon
+              name={copiedStatus === 'all' ? 'check' : 'copy'}
+              size={13}
+              color="#475569"
+              strokeWidth={2}
+            />
             <Text style={styles.toolBtnText}>
-              {copiedStatus === 'all' ? '✓ Copied All' : '📋 Copy Consultation'}
+              {copiedStatus === 'all' ? 'Copied All' : 'Copy Consultation'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -170,10 +192,12 @@ export default function StructuredMedicalCard({ content }: Props) {
     <View style={styles.cardContainer}>
       <View style={styles.perspectiveRow}>
         <View style={styles.modernBadge}>
-          <Text style={styles.modernBadgeText}>🔬 Functional Medicine</Text>
+          <AuraIcon name="microscope" size={12} color="#0369A1" strokeWidth={2.2} />
+          <Text style={styles.modernBadgeText}>Functional Medicine</Text>
         </View>
         <View style={styles.tcmBadge}>
-          <Text style={styles.tcmBadgeText}>☯️ Traditional TCM</Text>
+          <AuraIcon name="compass" size={12} color="#B45309" strokeWidth={2.2} />
+          <Text style={styles.tcmBadgeText}>Traditional TCM</Text>
         </View>
       </View>
 
@@ -182,15 +206,23 @@ export default function StructuredMedicalCard({ content }: Props) {
       </View>
 
       <View style={styles.actionToolbar}>
-        <TouchableOpacity style={styles.toolBtn} onPress={handleShare}>
-          <Text style={styles.toolBtnText}>📤 Share</Text>
+        <TouchableOpacity style={styles.toolBtn} onPress={handleShare} activeOpacity={0.7}>
+          <AuraIcon name="share" size={13} color="#475569" strokeWidth={2} />
+          <Text style={styles.toolBtnText}>Share</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.toolBtn}
           onPress={() => handleCopyText(content, 'raw')}
+          activeOpacity={0.7}
         >
+          <AuraIcon
+            name={copiedStatus === 'raw' ? 'check' : 'copy'}
+            size={13}
+            color="#475569"
+            strokeWidth={2}
+          />
           <Text style={styles.toolBtnText}>
-            {copiedStatus === 'raw' ? '✓ Copied' : '📋 Copy Text'}
+            {copiedStatus === 'raw' ? 'Copied' : 'Copy'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -198,9 +230,6 @@ export default function StructuredMedicalCard({ content }: Props) {
   );
 }
 
-// -------------------------------------------------------------
-// Helper: Parser for 6-section medical response format
-// -------------------------------------------------------------
 function parseMedicalContent(rawContent: string): {
   sections: ParsedSection[];
   disclaimer?: string;
@@ -210,7 +239,6 @@ function parseMedicalContent(rawContent: string): {
     return { sections: [], rawFallback: '' };
   }
 
-  // Separate disclaimer if present
   let cleanContent = rawContent;
   let disclaimerText: string | undefined;
 
@@ -229,13 +257,13 @@ function parseMedicalContent(rawContent: string): {
   while ((match = sectionRegex.exec(cleanContent)) !== null) {
     const rawTitle = match[1].trim();
     let rawBody = match[2].trim();
-    // Clean trailing horizontal dividers
     rawBody = rawBody.replace(/(?:\r?\n)?---\s*$/g, '').trim();
 
     const lower = rawTitle.toLowerCase();
     let type: ParsedSection['type'] = 'general';
     let badge = 'Perspective';
-    let icon = '📋';
+    let iconName: IconName = 'clipboard';
+    let iconColor = '#0D9488';
     let badgeBg = '#E0F2FE';
     let badgeText = '#0369A1';
     let cardBorder = '#E2E8F0';
@@ -244,7 +272,8 @@ function parseMedicalContent(rawContent: string): {
     if (lower.includes('summary') || lower.includes('1.')) {
       type = 'summary';
       badge = 'Executive Summary';
-      icon = '💡';
+      iconName = 'sparkles';
+      iconColor = '#0284C7';
       badgeBg = '#E0F2FE';
       badgeText = '#0369A1';
       cardBorder = '#BAE6FD';
@@ -252,7 +281,8 @@ function parseMedicalContent(rawContent: string): {
     } else if (lower.includes('modern') || lower.includes('functional') || lower.includes('conventional') || lower.includes('2.')) {
       type = 'conventional';
       badge = 'Modern Biochemical';
-      icon = '🔬';
+      iconName = 'microscope';
+      iconColor = '#0D9488';
       badgeBg = '#E0F7FA';
       badgeText = '#00796B';
       cardBorder = '#99F6E4';
@@ -260,7 +290,8 @@ function parseMedicalContent(rawContent: string): {
     } else if (lower.includes('traditional') || lower.includes('tcm') || lower.includes('chinese') || lower.includes('3.')) {
       type = 'tcm';
       badge = 'Holistic Energetics';
-      icon = '☯️';
+      iconName = 'compass';
+      iconColor = '#D97706';
       badgeBg = '#FEF3C7';
       badgeText = '#B45309';
       cardBorder = '#FDE68A';
@@ -268,7 +299,8 @@ function parseMedicalContent(rawContent: string): {
     } else if (lower.includes('follow-up') || lower.includes('suggestions') || lower.includes('lifestyle') || lower.includes('4.')) {
       type = 'suggestions';
       badge = 'Actionable Protocol';
-      icon = '🌿';
+      iconName = 'activity';
+      iconColor = '#059669';
       badgeBg = '#D1FAE5';
       badgeText = '#065F46';
       cardBorder = '#A7F3D0';
@@ -276,7 +308,8 @@ function parseMedicalContent(rawContent: string): {
     } else if (lower.includes('questions') || lower.includes('doctor') || lower.includes('5.')) {
       type = 'questions';
       badge = 'Clinical Dialogue';
-      icon = '🩺';
+      iconName = 'message-circle';
+      iconColor = '#7C3AED';
       badgeBg = '#EDE9FE';
       badgeText = '#5B21B6';
       cardBorder = '#DDD6FE';
@@ -284,14 +317,14 @@ function parseMedicalContent(rawContent: string): {
     } else if (lower.includes('when to seek') || lower.includes('seek care') || lower.includes('red flag') || lower.includes('6.')) {
       type = 'warning';
       badge = 'Urgent Safety';
-      icon = '⚠️';
+      iconName = 'alert-triangle';
+      iconColor = '#DC2626';
       badgeBg = '#FEE2E2';
       badgeText = '#991B1B';
       cardBorder = '#FECACA';
       accentBg = '#FEF2F2';
     }
 
-    // Strip leading numbering from clean display title
     const cleanTitle = rawTitle.replace(/^\d+\.\s*/, '');
 
     sections.push({
@@ -299,7 +332,8 @@ function parseMedicalContent(rawContent: string): {
       type,
       title: cleanTitle,
       badge,
-      icon,
+      iconName,
+      iconColor,
       badgeBg,
       badgeText,
       cardBorder,
@@ -315,9 +349,6 @@ function parseMedicalContent(rawContent: string): {
   };
 }
 
-// -------------------------------------------------------------
-// Helper: Render formatted paragraphs, bold text, and bullet lists
-// -------------------------------------------------------------
 function renderFormattedText(text: string) {
   if (!text) return null;
 
@@ -329,16 +360,14 @@ function renderFormattedText(text: string) {
       return <View key={idx} style={{ height: 6 }} />;
     }
 
-    // Check for bullet list
     const isBullet = trimmed.startsWith('•') || trimmed.startsWith('- ') || trimmed.startsWith('* ');
-    // Check for numbered list
     const isNumbered = /^\d+\.\s+/.test(trimmed);
 
     if (isBullet) {
       const cleanBulletText = trimmed.replace(/^[•\-\*]\s*/, '');
       return (
         <View key={idx} style={styles.bulletRow}>
-          <Text style={styles.bulletDot}>•</Text>
+          <View style={styles.bulletDotCircle} />
           <Text style={styles.bulletText}>{renderInlineBold(cleanBulletText)}</Text>
         </View>
       );
@@ -356,7 +385,6 @@ function renderFormattedText(text: string) {
       );
     }
 
-    // Regular paragraph
     return (
       <Text key={idx} style={styles.paragraphText}>
         {renderInlineBold(trimmed)}
@@ -365,7 +393,6 @@ function renderFormattedText(text: string) {
   });
 }
 
-// Inline bold formatter (**bold**)
 function renderInlineBold(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, index) => {
@@ -384,31 +411,34 @@ function renderInlineBold(text: string) {
 const styles = StyleSheet.create({
   cardContainer: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
     marginVertical: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#000',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.05,
     shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 8,
-    elevation: 2,
+    shadowRadius: 10,
+    elevation: 3,
     maxWidth: '100%',
   },
   topBadgeBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
     flexWrap: 'wrap',
     gap: 8,
   },
   integratedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#F0FDFA',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#99F6E4',
   },
@@ -428,9 +458,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   modernBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#E0F2FE',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   modernBadgeText: {
@@ -439,9 +472,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tcmBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   tcmBadgeText: {
@@ -450,7 +486,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sectionCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     marginBottom: 12,
     overflow: 'hidden',
@@ -466,10 +502,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    gap: 10,
+    gap: 12,
   },
-  sectionIcon: {
-    fontSize: 22,
+  sectionIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionTitle: {
     fontSize: 15,
@@ -488,17 +528,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textTransform: 'uppercase',
   },
-  chevron: {
-    fontSize: 12,
-    color: '#64748B',
-    paddingLeft: 8,
-  },
   sectionBody: {
     paddingHorizontal: 14,
-    paddingBottom: 18,
+    paddingBottom: 16,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',
-    paddingTop: 10,
+    paddingTop: 12,
   },
   paragraphText: {
     fontSize: 14,
@@ -516,11 +551,13 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     paddingLeft: 4,
   },
-  bulletDot: {
-    fontSize: 16,
-    color: '#0D9488',
-    marginRight: 8,
-    lineHeight: 20,
+  bulletDotCircle: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#0D9488',
+    marginTop: 8,
+    marginRight: 10,
   },
   bulletText: {
     flex: 1,
@@ -550,11 +587,14 @@ const styles = StyleSheet.create({
   sectionFooter: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: 6,
+    marginTop: 8,
   },
   microCopyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     backgroundColor: 'rgba(0,0,0,0.04)',
     borderRadius: 6,
   },
@@ -566,17 +606,14 @@ const styles = StyleSheet.create({
   disclaimerContainer: {
     flexDirection: 'row',
     backgroundColor: '#F8FAFC',
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 12,
     marginTop: 6,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     alignItems: 'flex-start',
-    gap: 8,
-  },
-  disclaimerIcon: {
-    fontSize: 16,
+    gap: 10,
   },
   disclaimerText: {
     flex: 1,
@@ -597,6 +634,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   toolBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,

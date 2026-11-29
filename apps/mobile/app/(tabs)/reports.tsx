@@ -12,9 +12,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors } from '../../src/theme/colors';
-import { Typography } from '../../src/theme/typography';
 import { apiClient } from '../../src/services/apiClient';
+import AuraIcon from '../../src/components/AuraIcon';
 
 interface ReportItem {
   id: string;
@@ -125,7 +124,8 @@ export default function ReportsScreen() {
         {/* Top Hero Section */}
         <View style={styles.heroSection}>
           <View style={styles.badgePill}>
-            <Text style={styles.badgePillText}>🧬 BIOMARKER INTELLIGENCE</Text>
+            <AuraIcon name="sparkles" size={13} color="#0369A1" strokeWidth={2.2} />
+            <Text style={styles.badgePillText}>BIOMARKER INTELLIGENCE</Text>
           </View>
           <Text style={styles.heroTitle}>Lab Reports & Biomarkers</Text>
           <Text style={styles.heroSubtitle}>
@@ -133,9 +133,15 @@ export default function ReportsScreen() {
           </Text>
 
           <View style={styles.securityRow}>
-            <Text style={styles.securityText}>🛡️ HIPAA & GDPR Compliant</Text>
+            <View style={styles.securityItem}>
+              <AuraIcon name="shield-check" size={14} color="#0D9488" strokeWidth={2} />
+              <Text style={styles.securityText}>HIPAA & GDPR Compliant</Text>
+            </View>
             <Text style={styles.securityDivider}>•</Text>
-            <Text style={styles.securityText}>🔒 AES-256 Encrypted</Text>
+            <View style={styles.securityItem}>
+              <AuraIcon name="lock" size={13} color="#0D9488" strokeWidth={2} />
+              <Text style={styles.securityText}>AES-256 Encrypted</Text>
+            </View>
             <Text style={styles.securityDivider}>•</Text>
             <Text style={styles.securityText}>1 Free Report / Month</Text>
           </View>
@@ -152,7 +158,7 @@ export default function ReportsScreen() {
             {isUploading ? (
               <ActivityIndicator color="#0D9488" size="large" />
             ) : (
-              <Text style={{ fontSize: 32 }}>📄</Text>
+              <AuraIcon name="upload-cloud" size={32} color="#0D9488" strokeWidth={2} />
             )}
           </View>
 
@@ -161,13 +167,14 @@ export default function ReportsScreen() {
               {isUploading ? 'Extracting Biomarkers with AI...' : 'Upload New Lab Report'}
             </Text>
             <Text style={styles.uploadSubText}>
-              {uploadMessage || 'Drag & drop or tap to select PDF, photo, or scanned document'}
+              {uploadMessage || 'Drag & drop or tap to select PDF, photo, or scanned blood panel'}
             </Text>
           </View>
 
           <View style={styles.uploadBtnBadge}>
+            <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
             <Text style={styles.uploadBtnBadgeText}>
-              {isUploading ? 'Processing...' : 'Select File +'}
+              {isUploading ? 'Processing...' : 'Select Lab Document'}
             </Text>
           </View>
 
@@ -194,7 +201,7 @@ export default function ReportsScreen() {
           >
             <View style={styles.sampleCardHeader}>
               <View style={styles.sampleIconCircle}>
-                <Text style={{ fontSize: 20 }}>🧪</Text>
+                <AuraIcon name="activity" size={20} color="#0D9488" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sampleCardTitle}>Fatigue & Thyroid Panel</Text>
@@ -221,7 +228,10 @@ export default function ReportsScreen() {
               <Text style={styles.footerSummaryText}>
                 Depleted iron reserves & low vitamin D with optimal inflammation.
               </Text>
-              <Text style={styles.cardArrow}>View Analysis →</Text>
+              <View style={styles.arrowRow}>
+                <Text style={styles.cardArrow}>View Analysis</Text>
+                <AuraIcon name="arrow-right" size={14} color="#0D9488" strokeWidth={2.2} />
+              </View>
             </View>
           </TouchableOpacity>
 
@@ -233,7 +243,7 @@ export default function ReportsScreen() {
           >
             <View style={styles.sampleCardHeader}>
               <View style={[styles.sampleIconCircle, { backgroundColor: '#FEF3C7' }]}>
-                <Text style={{ fontSize: 20 }}>🩸</Text>
+                <AuraIcon name="heart" size={20} color="#D97706" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sampleCardTitle}>Lipid & Metabolic Panel</Text>
@@ -260,7 +270,10 @@ export default function ReportsScreen() {
               <Text style={styles.footerSummaryText}>
                 Favorable protective HDL and minimal systemic vascular inflammation.
               </Text>
-              <Text style={styles.cardArrow}>View Analysis →</Text>
+              <View style={styles.arrowRow}>
+                <Text style={styles.cardArrow}>View Analysis</Text>
+                <AuraIcon name="arrow-right" size={14} color="#0D9488" strokeWidth={2.2} />
+              </View>
             </View>
           </TouchableOpacity>
         </View>
@@ -280,7 +293,7 @@ export default function ReportsScreen() {
           >
             <View style={styles.historyCardLeft}>
               <View style={styles.historyIconCircle}>
-                <Text style={{ fontSize: 18 }}>📋</Text>
+                <AuraIcon name="file-text" size={18} color="#0D9488" strokeWidth={2} />
               </View>
               <View>
                 <Text style={styles.historyDate}>{item.report_date}</Text>
@@ -296,7 +309,7 @@ export default function ReportsScreen() {
                   {(item.status || 'COMPLETED').toUpperCase()}
                 </Text>
               </View>
-              <Text style={styles.historyArrow}>›</Text>
+              <AuraIcon name="chevron-right" size={18} color="#94A3B8" strokeWidth={2} />
             </View>
           </TouchableOpacity>
         ))}
@@ -324,10 +337,13 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   badgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     backgroundColor: '#E0F2FE',
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 12,
     marginBottom: 8,
     borderWidth: 1,
@@ -357,6 +373,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  securityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   securityText: {
     fontSize: 12,
@@ -411,6 +432,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   uploadBtnBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#0D9488',
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -461,7 +485,7 @@ const styles = StyleSheet.create({
   },
   sampleCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -566,6 +590,11 @@ const styles = StyleSheet.create({
     color: '#64748B',
     paddingRight: 10,
   },
+  arrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   cardArrow: {
     fontSize: 13,
     fontWeight: '700',
@@ -591,7 +620,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F0FDFA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -620,9 +649,5 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#15803D',
-  },
-  historyArrow: {
-    fontSize: 20,
-    color: '#94A3B8',
   },
 });

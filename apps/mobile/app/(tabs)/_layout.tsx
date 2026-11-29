@@ -1,8 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View, StyleSheet, Platform } from 'react-native';
-import { Colors } from '../../src/theme/colors';
+import { View, StyleSheet, Platform, Text } from 'react-native';
+import AuraIcon, { IconName } from '../../src/components/AuraIcon';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -19,16 +19,17 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 88 : 68,
           paddingBottom: Platform.OS === 'ios' ? 26 : 10,
-          paddingTop: 10,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.04,
-          shadowRadius: 8,
-          elevation: 8,
+          paddingTop: 8,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.05,
+          shadowRadius: 10,
+          elevation: 10,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 0.2,
           marginTop: 2,
         },
       }}
@@ -37,9 +38,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('tabs.home'),
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <Text style={{ fontSize: 18 }}>🌿</Text>
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
+              <AuraIcon
+                name="leaf"
+                size={20}
+                color={focused ? '#0D9488' : '#94A3B8'}
+                strokeWidth={focused ? 2.5 : 2}
+              />
             </View>
           ),
         }}
@@ -48,9 +54,14 @@ export default function TabsLayout() {
         name="reports"
         options={{
           title: t('tabs.reports'),
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <Text style={{ fontSize: 18 }}>📋</Text>
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
+              <AuraIcon
+                name="clipboard"
+                size={20}
+                color={focused ? '#0D9488' : '#94A3B8'}
+                strokeWidth={focused ? 2.5 : 2}
+              />
             </View>
           ),
         }}
@@ -59,9 +70,14 @@ export default function TabsLayout() {
         name="history"
         options={{
           title: t('tabs.history'),
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <Text style={{ fontSize: 18 }}>💬</Text>
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
+              <AuraIcon
+                name="message-circle"
+                size={20}
+                color={focused ? '#0D9488' : '#94A3B8'}
+                strokeWidth={focused ? 2.5 : 2}
+              />
             </View>
           ),
         }}
@@ -70,9 +86,14 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-              <Text style={{ fontSize: 18 }}>👤</Text>
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
+              <AuraIcon
+                name="user"
+                size={20}
+                color={focused ? '#0D9488' : '#94A3B8'}
+                strokeWidth={focused ? 2.5 : 2}
+              />
             </View>
           ),
         }}
@@ -82,14 +103,14 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  iconWrapper: {
+  iconContainer: {
     width: 36,
-    height: 36,
-    borderRadius: 18,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapperActive: {
+  iconContainerActive: {
     backgroundColor: '#F0FDFA',
   },
 });

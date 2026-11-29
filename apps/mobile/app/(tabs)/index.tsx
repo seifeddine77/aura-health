@@ -11,9 +11,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors } from '../../src/theme/colors';
-import { Typography } from '../../src/theme/typography';
 import { useAuthStore } from '../../src/store/authStore';
+import AuraIcon from '../../src/components/AuraIcon';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -43,7 +42,7 @@ export default function HomeScreen() {
         <View style={styles.brandHeader}>
           <View style={styles.brandRow}>
             <View style={styles.brandBadge}>
-              <Text style={{ fontSize: 20 }}>🌿</Text>
+              <AuraIcon name="leaf" size={22} color="#0D9488" strokeWidth={2.2} />
             </View>
             <View>
               <Text style={styles.brandTitle}>AuraHealth</Text>
@@ -56,14 +55,16 @@ export default function HomeScreen() {
             onPress={() => router.push('/(tabs)/profile')}
             activeOpacity={0.8}
           >
-            <Text style={styles.profilePillText}>👤 Sarah</Text>
+            <AuraIcon name="user" size={14} color="#475569" strokeWidth={2.2} />
+            <Text style={styles.profilePillText}>Sarah</Text>
           </TouchableOpacity>
         </View>
 
         {/* Discreet Medical Disclaimer Banner */}
         <View style={styles.disclaimerBanner}>
+          <AuraIcon name="info" size={14} color="#64748B" strokeWidth={2} />
           <Text style={styles.disclaimerText}>
-            ℹ️ AuraHealth provides educational health information. Non-diagnostic & non-prescriptive.
+            Educational health intelligence. Non-diagnostic and strictly non-prescriptive.
           </Text>
         </View>
 
@@ -71,7 +72,7 @@ export default function HomeScreen() {
         <View style={styles.heroGreeting}>
           <Text style={styles.greetingTitle}>How are you feeling today?</Text>
           <Text style={styles.greetingSub}>
-            Explore symptoms or biomarker questions through Functional Medicine & TCM perspectives.
+            Synthesize symptoms and laboratory data with Functional Medicine and TCM energetics.
           </Text>
         </View>
 
@@ -79,7 +80,7 @@ export default function HomeScreen() {
         <View style={styles.searchCard}>
           <TextInput
             style={styles.searchInput}
-            placeholder="Ask a question or describe your symptoms..."
+            placeholder="Ask a health inquiry or describe symptoms..."
             placeholderTextColor="#94A3B8"
             value={question}
             onChangeText={setQuestion}
@@ -108,7 +109,7 @@ export default function HomeScreen() {
               onPress={() => router.push('/(tabs)/reports')}
               activeOpacity={0.7}
             >
-              <Text style={{ fontSize: 16 }}>📎</Text>
+              <AuraIcon name="clipboard" size={16} color="#0D9488" strokeWidth={2} />
               <Text style={styles.attachReportText}>Attach Lab Panel</Text>
             </TouchableOpacity>
 
@@ -118,13 +119,18 @@ export default function HomeScreen() {
               disabled={!question.trim()}
               activeOpacity={0.85}
             >
-              <Text style={styles.consultBtnText}>Ask Aura ➤</Text>
+              <Text style={styles.consultBtnText}>Ask Aura</Text>
+              <AuraIcon name="send" size={14} color="#FFFFFF" strokeWidth={2.2} />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Fast Action Grid */}
-        <Text style={styles.sectionHeading}>Clinical Toolsets</Text>
+        <View style={styles.sectionHeadingRow}>
+          <Text style={styles.sectionHeading}>Clinical Toolsets</Text>
+          <Text style={styles.sectionSubHeading}>Targeted health protocols</Text>
+        </View>
+
         <View style={styles.actionGrid}>
           {/* Action 1: Upload Lab Panel */}
           <TouchableOpacity
@@ -133,68 +139,80 @@ export default function HomeScreen() {
             activeOpacity={0.8}
           >
             <View style={[styles.actionIconBox, { backgroundColor: '#F0FDFA' }]}>
-              <Text style={{ fontSize: 24 }}>📄</Text>
+              <AuraIcon name="activity" size={22} color="#0D9488" strokeWidth={2} />
             </View>
             <Text style={styles.actionCardTitle}>Lab Biomarkers</Text>
-            <Text style={styles.actionCardSub}>Scan blood panels & track optimal ranges</Text>
+            <Text style={styles.actionCardSub}>Scan blood panels & track optimal functional ranges</Text>
           </TouchableOpacity>
 
           {/* Action 2: Fatigue & Thyroid Protocol */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => handleAsk('What are root causes of persistent morning fatigue from functional and TCM perspectives?')}
+            onPress={() =>
+              handleAsk('What are root causes of persistent morning fatigue from functional and TCM perspectives?')
+            }
             activeOpacity={0.8}
           >
             <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
-              <Text style={{ fontSize: 24 }}>⚡</Text>
+              <AuraIcon name="zap" size={22} color="#D97706" strokeWidth={2} />
             </View>
             <Text style={styles.actionCardTitle}>Energy & Thyroid</Text>
-            <Text style={styles.actionCardSub}>Morning lethargy & metabolic vitality</Text>
+            <Text style={styles.actionCardSub}>Morning lethargy, TSH conversion & metabolic vitality</Text>
           </TouchableOpacity>
 
           {/* Action 3: Sleep & Cortisol Rhythms */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => handleAsk('How can I optimize deep restorative sleep and stop waking up at 3am?')}
+            onPress={() =>
+              handleAsk('How can I optimize deep restorative sleep and stop waking up at 3am?')
+            }
             activeOpacity={0.8}
           >
             <View style={[styles.actionIconBox, { backgroundColor: '#EDE9FE' }]}>
-              <Text style={{ fontSize: 24 }}>🌙</Text>
+              <AuraIcon name="moon" size={22} color="#7C3AED" strokeWidth={2} />
             </View>
             <Text style={styles.actionCardTitle}>Deep Sleep</Text>
-            <Text style={styles.actionCardSub}>Circadian cortisol & 3am awakening</Text>
+            <Text style={styles.actionCardSub}>Circadian cortisol rhythms & 3am liver meridian awakening</Text>
           </TouchableOpacity>
 
-          {/* Action 4: Gut & Inflammation */}
+          {/* Action 4: Gut & Digestion */}
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => handleAsk('What are integrative strategies for post-meal bloating and systemic inflammation?')}
+            onPress={() =>
+              handleAsk('What are integrative strategies for post-meal bloating and systemic inflammation?')
+            }
             activeOpacity={0.8}
           >
             <View style={[styles.actionIconBox, { backgroundColor: '#DCFCE7' }]}>
-              <Text style={{ fontSize: 24 }}>🍵</Text>
+              <AuraIcon name="compass" size={22} color="#059669" strokeWidth={2} />
             </View>
             <Text style={styles.actionCardTitle}>Gut & Digestion</Text>
-            <Text style={styles.actionCardSub}>Microbiome barrier & Spleen Qi</Text>
+            <Text style={styles.actionCardSub}>Microbiome barrier integrity & Spleen Qi transformation</Text>
           </TouchableOpacity>
         </View>
 
         {/* Suggested Consultation Topics */}
-        <Text style={[styles.sectionHeading, { marginTop: 24 }]}>Popular Inquiries</Text>
+        <View style={[styles.sectionHeadingRow, { marginTop: 26 }]}>
+          <Text style={styles.sectionHeading}>Popular Inquiries</Text>
+          <Text style={styles.sectionSubHeading}>One-tap clinical questions</Text>
+        </View>
+
         <View style={styles.chipGrid}>
           {[
-            'Ferritin vs Hemoglobin in chronic fatigue',
-            'Spleen Qi deficiency diet in TCM',
-            'Vitamin D3 and K2 cofactors',
-            'Subclinical TSH elevation (3.5 - 4.5 mIU/L)',
+            { title: 'Ferritin vs Hemoglobin in chronic fatigue', icon: 'zap' as const },
+            { title: 'Spleen Qi deficiency diet & warming spices', icon: 'compass' as const },
+            { title: 'Vitamin D3 & K2 cofactors for bone & immunity', icon: 'sparkles' as const },
+            { title: 'Subclinical TSH elevation (3.5 - 4.5 mIU/L)', icon: 'activity' as const },
           ].map((chip, idx) => (
             <TouchableOpacity
               key={idx}
               style={styles.topicChip}
-              onPress={() => handleAsk(chip)}
+              onPress={() => handleAsk(chip.title)}
               activeOpacity={0.7}
             >
-              <Text style={styles.topicChipText}>💡 {chip}</Text>
+              <AuraIcon name={chip.icon} size={15} color="#0D9488" strokeWidth={2} />
+              <Text style={styles.topicChipText}>{chip.title}</Text>
+              <AuraIcon name="chevron-right" size={14} color="#CBD5E1" strokeWidth={2} />
             </TouchableOpacity>
           ))}
         </View>
@@ -206,13 +224,13 @@ export default function HomeScreen() {
           activeOpacity={0.85}
         >
           <View style={styles.emergencyIconBox}>
-            <Text style={{ fontSize: 18 }}>🚨</Text>
+            <AuraIcon name="alert-triangle" size={18} color="#DC2626" strokeWidth={2.2} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.emergencyTitle}>In Urgent Medical Need?</Text>
-            <Text style={styles.emergencySub}>One-tap direct access to national emergency dispatchers</Text>
+            <Text style={styles.emergencyTitle}>In Urgent Medical Distress?</Text>
+            <Text style={styles.emergencySub}>Immediate access to national emergency dispatchers</Text>
           </View>
-          <Text style={styles.emergencyArrow}>→</Text>
+          <AuraIcon name="arrow-right" size={18} color="#DC2626" strokeWidth={2.2} />
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />
@@ -267,41 +285,47 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   profilePillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     borderRadius: 20,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
   profilePillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#334155',
   },
   disclaimerBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#F1F5F9',
     borderRadius: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
   disclaimerText: {
+    flex: 1,
     fontSize: 11,
     color: '#64748B',
     lineHeight: 16,
-    textAlign: 'center',
   },
   heroGreeting: {
     marginBottom: 18,
   },
   greetingTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
     color: '#0F172A',
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
     marginBottom: 6,
   },
   greetingSub: {
@@ -316,10 +340,10 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#000',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
     elevation: 3,
   },
   searchInput: {
@@ -346,9 +370,12 @@ const styles = StyleSheet.create({
   attachReportText: {
     fontSize: 13,
     color: '#0D9488',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   consultBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#0D9488',
     paddingHorizontal: 18,
     paddingVertical: 10,
@@ -362,11 +389,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 13,
   },
+  sectionHeadingRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: 12,
+  },
   sectionHeading: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#0F172A',
-    marginBottom: 14,
+    letterSpacing: -0.3,
+  },
+  sectionSubHeading: {
+    fontSize: 12,
+    color: '#64748B',
   },
   actionGrid: {
     flexDirection: 'row',
@@ -378,8 +415,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: '45%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 18,
+    padding: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     shadowColor: '#000',
@@ -391,10 +428,10 @@ const styles = StyleSheet.create({
   actionIconBox: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   actionCardTitle: {
     fontSize: 15,
@@ -412,14 +449,18 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   topicChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
   topicChipText: {
+    flex: 1,
     fontSize: 13,
     fontWeight: '600',
     color: '#334155',

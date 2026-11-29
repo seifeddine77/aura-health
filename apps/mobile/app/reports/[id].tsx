@@ -12,9 +12,8 @@ import {
   Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Colors } from '../../src/theme/colors';
-import { Typography } from '../../src/theme/typography';
 import { apiClient } from '../../src/services/apiClient';
+import AuraIcon from '../../src/components/AuraIcon';
 
 interface BiomarkerItem {
   id: string;
@@ -62,7 +61,6 @@ export default function ReportDetailScreen() {
       const data = await (apiClient as any).request(`/v1/reports/${id}`);
       setReport(data);
     } catch {
-      // Mock report detail for demo / offline
       setReport({
         id: id || 'demo-report-id',
         report_date: '2026-11-20',
@@ -157,7 +155,6 @@ export default function ReportDetailScreen() {
       });
     } catch {}
 
-    // Update local state
     if (report) {
       const updatedResults = report.results.map((r) =>
         r.id === editingMarker.id
@@ -193,7 +190,6 @@ export default function ReportDetailScreen() {
     return styles.statusTextNormal;
   };
 
-  // Count metrics
   const totalCount = report?.results.length || 0;
   const attentionCount = report?.results.filter((r) => r.status === 'low' || r.status === 'high').length || 0;
   const optimalCount = report?.results.filter((r) => r.status === 'normal').length || 0;
@@ -214,16 +210,19 @@ export default function ReportDetailScreen() {
           onPress={() => router.push('/(tabs)/reports')}
           activeOpacity={0.7}
         >
-          <Text style={styles.backButtonText}>‹ Back to Lab Reports</Text>
+          <AuraIcon name="arrow-left" size={16} color="#0D9488" strokeWidth={2.2} />
+          <Text style={styles.backButtonText}>Back to Lab Reports</Text>
         </TouchableOpacity>
 
         {/* Hero Header Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <View style={styles.heroBadge}>
+              <AuraIcon name="activity" size={12} color="#0F766E" strokeWidth={2.2} />
               <Text style={styles.heroBadgeText}>LABORATORY PANEL ANALYSIS</Text>
             </View>
             <View style={styles.completedBadge}>
+              <AuraIcon name="check" size={12} color="#15803D" strokeWidth={2.5} />
               <Text style={styles.completedBadgeText}>COMPLETED</Text>
             </View>
           </View>
@@ -253,7 +252,10 @@ export default function ReportDetailScreen() {
         {/* Biomarkers Table */}
         <View style={styles.card}>
           <View style={styles.tableTitleRow}>
-            <Text style={styles.cardHeading}>Biomarkers & Reference Ranges</Text>
+            <View style={styles.titleWithIcon}>
+              <AuraIcon name="activity" size={18} color="#0D9488" strokeWidth={2.2} />
+              <Text style={styles.cardHeading}>Biomarkers & Reference Ranges</Text>
+            </View>
             <Text style={styles.tableHint}>Tap row to edit</Text>
           </View>
 
@@ -275,7 +277,10 @@ export default function ReportDetailScreen() {
                 <View style={{ flex: 2.2 }}>
                   <Text style={styles.markerName}>{m.marker_name}</Text>
                   {m.user_corrected ? (
-                    <Text style={styles.correctedTag}>✏️ edited</Text>
+                    <View style={styles.editRow}>
+                      <AuraIcon name="edit" size={11} color="#0D9488" strokeWidth={2} />
+                      <Text style={styles.correctedTag}>edited</Text>
+                    </View>
                   ) : (
                     <Text style={styles.tapToEdit}>tap to edit</Text>
                   )}
@@ -303,7 +308,7 @@ export default function ReportDetailScreen() {
         {report?.raw_extraction.summary_plain_language && (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Text style={{ fontSize: 20 }}>💡</Text>
+              <AuraIcon name="sparkles" size={18} color="#0284C7" strokeWidth={2.2} />
               <Text style={styles.cardHeading}>Executive Summary</Text>
             </View>
             <Text style={styles.summaryBodyText}>
@@ -315,7 +320,8 @@ export default function ReportDetailScreen() {
         {/* Dual Perspectives: Modern Functional Medicine */}
         <View style={[styles.card, styles.modernCard]}>
           <View style={styles.perspectiveTagModern}>
-            <Text style={styles.perspectiveTagModernText}>🔬 MODERN & FUNCTIONAL MEDICINE</Text>
+            <AuraIcon name="microscope" size={13} color="#0F766E" strokeWidth={2.2} />
+            <Text style={styles.perspectiveTagModernText}>MODERN & FUNCTIONAL MEDICINE</Text>
           </View>
           <Text style={styles.perspectiveBody}>
             {report?.raw_extraction.modern_perspective}
@@ -325,7 +331,8 @@ export default function ReportDetailScreen() {
         {/* Dual Perspectives: Traditional Chinese Medicine (TCM) */}
         <View style={[styles.card, styles.tcmCard]}>
           <View style={styles.perspectiveTagTcm}>
-            <Text style={styles.perspectiveTagTcmText}>☯️ TRADITIONAL CHINESE MEDICINE (TCM)</Text>
+            <AuraIcon name="compass" size={13} color="#B45309" strokeWidth={2.2} />
+            <Text style={styles.perspectiveTagTcmText}>TRADITIONAL CHINESE MEDICINE (TCM)</Text>
           </View>
           <Text style={styles.perspectiveBody}>
             {report?.raw_extraction.traditional_tcm_perspective}
@@ -336,7 +343,7 @@ export default function ReportDetailScreen() {
         {report?.raw_extraction.questions_for_doctor && (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Text style={{ fontSize: 20 }}>🩺</Text>
+              <AuraIcon name="message-circle" size={18} color="#7C3AED" strokeWidth={2.2} />
               <Text style={styles.cardHeading}>Questions for Your Healthcare Provider</Text>
             </View>
             <Text style={styles.cardSubheading}>
@@ -359,11 +366,16 @@ export default function ReportDetailScreen() {
       <Modal visible={Boolean(editingMarker)} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>
-              Edit {editingMarker?.marker_name}
-            </Text>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>
+                Edit {editingMarker?.marker_name}
+              </Text>
+              <TouchableOpacity onPress={() => setEditingMarker(null)} activeOpacity={0.7}>
+                <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
             <Text style={styles.modalSub}>
-              Manually correct misread OCR values or reference intervals.
+              Manually correct misread OCR values or laboratory reference intervals.
             </Text>
 
             <Text style={styles.modalLabel}>Biomarker Numeric Value</Text>
@@ -418,6 +430,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 14,
     alignSelf: 'flex-start',
   },
@@ -446,6 +461,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#F0FDFA',
     borderWidth: 1,
     borderColor: '#99F6E4',
@@ -460,6 +478,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   completedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#DCFCE7',
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -529,6 +550,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
+  titleWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   cardHeading: {
     fontSize: 17,
     fontWeight: '700',
@@ -582,11 +608,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
   },
+  editRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 2,
+  },
   correctedTag: {
     fontSize: 10,
     color: '#0D9488',
     fontWeight: '600',
-    marginTop: 2,
   },
   tapToEdit: {
     fontSize: 10,
@@ -639,6 +670,9 @@ const styles = StyleSheet.create({
     borderColor: '#99F6E4',
   },
   perspectiveTagModern: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     backgroundColor: '#CCFBF1',
     paddingHorizontal: 8,
@@ -656,6 +690,9 @@ const styles = StyleSheet.create({
     borderColor: '#FDE68A',
   },
   perspectiveTagTcm: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 8,
@@ -710,11 +747,16 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 8,
   },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#0F172A',
-    marginBottom: 4,
   },
   modalSub: {
     fontSize: 12,

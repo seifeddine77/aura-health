@@ -7,12 +7,12 @@ import {
   ScrollView,
   SafeAreaView,
   Switch,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors } from '../../src/theme/colors';
-import { Typography } from '../../src/theme/typography';
 import { useAuthStore } from '../../src/store/authStore';
+import AuraIcon from '../../src/components/AuraIcon';
 
 export default function OnboardingScreen() {
   const { t } = useTranslation();
@@ -38,8 +38,8 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+    <SafeAreaView style={styles.safeContainer}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Step Indicator */}
         <View style={styles.stepIndicatorContainer}>
           <View style={[styles.stepDot, step >= 1 && styles.stepDotActive]} />
@@ -52,26 +52,35 @@ export default function OnboardingScreen() {
         {/* Step 1: Value Proposition */}
         {step === 1 && (
           <View style={styles.card}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>AuraHealth</Text>
+            <View style={styles.badgePill}>
+              <AuraIcon name="leaf" size={14} color="#0F766E" strokeWidth={2.2} />
+              <Text style={styles.badgeText}>AuraHealth Integrative AI</Text>
             </View>
-            <Text style={[Typography.h1, styles.title]}>{t('onboarding.step1Title')}</Text>
-            <Text style={[Typography.body, styles.description]}>
-              {t('onboarding.step1Desc')}
-            </Text>
+            <Text style={styles.title}>{t('onboarding.step1Title')}</Text>
+            <Text style={styles.description}>{t('onboarding.step1Desc')}</Text>
 
             <View style={styles.featureBox}>
-              <Text style={styles.featureTitle}>✓ Dual Perspective</Text>
-              <Text style={styles.featureText}>
-                Modern Functional Medicine & Traditional Chinese Medicine (TCM) insights side-by-side.
-              </Text>
+              <View style={styles.featureIconBox}>
+                <AuraIcon name="sparkles" size={18} color="#0D9488" strokeWidth={2} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.featureTitle}>Dual Clinical Perspective</Text>
+                <Text style={styles.featureText}>
+                  Modern Functional Medicine biochemical root causes and Traditional Chinese Medicine (TCM) constitution.
+                </Text>
+              </View>
             </View>
 
             <View style={styles.featureBox}>
-              <Text style={styles.featureTitle}>✓ Clear Lab Explanations</Text>
-              <Text style={styles.featureText}>
-                Turn complex blood test markers into plain-language actionable understanding.
-              </Text>
+              <View style={styles.featureIconBox}>
+                <AuraIcon name="activity" size={18} color="#0D9488" strokeWidth={2} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.featureTitle}>Clear Biomarker Explanations</Text>
+                <Text style={styles.featureText}>
+                  Transform complex blood test reference ranges into understandable, actionable wellness insights.
+                </Text>
+              </View>
             </View>
           </View>
         )}
@@ -79,19 +88,18 @@ export default function OnboardingScreen() {
         {/* Step 2: Medical Disclaimer */}
         {step === 2 && (
           <View style={styles.card}>
-            <View style={[styles.badge, { backgroundColor: '#FEF2F2' }]}>
-              <Text style={[styles.badgeText, { color: Colors.danger }]}>Important Safety Policy</Text>
+            <View style={[styles.badgePill, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
+              <AuraIcon name="alert-triangle" size={14} color="#DC2626" strokeWidth={2.2} />
+              <Text style={[styles.badgeText, { color: '#B91C1C' }]}>Clinical Safety Boundary</Text>
             </View>
-            <Text style={[Typography.h1, styles.title]}>{t('onboarding.step2Title')}</Text>
-            <Text style={[Typography.body, styles.description]}>
-              {t('onboarding.step2Desc')}
-            </Text>
+            <Text style={styles.title}>{t('onboarding.step2Title')}</Text>
+            <Text style={styles.description}>{t('onboarding.step2Desc')}</Text>
 
-            <View style={styles.consentRow}>
+            <View style={styles.consentCard}>
               <Switch
                 value={disclaimerAccepted}
                 onValueChange={setDisclaimerAccepted}
-                trackColor={{ false: Colors.border, true: Colors.primary }}
+                trackColor={{ false: '#CBD5E1', true: '#0D9488' }}
               />
               <Text style={styles.consentLabel}>{t('onboarding.disclaimerCheck')}</Text>
             </View>
@@ -101,19 +109,18 @@ export default function OnboardingScreen() {
         {/* Step 3: Explicit Health Data Consent */}
         {step === 3 && (
           <View style={styles.card}>
-            <View style={[styles.badge, { backgroundColor: '#F0FDF4' }]}>
-              <Text style={[styles.badgeText, { color: Colors.accentSage }]}>Privacy & Encryption</Text>
+            <View style={[styles.badgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+              <AuraIcon name="shield-check" size={14} color="#059669" strokeWidth={2.2} />
+              <Text style={[styles.badgeText, { color: '#15803D' }]}>GDPR Data Sovereignty</Text>
             </View>
-            <Text style={[Typography.h1, styles.title]}>{t('onboarding.step3Title')}</Text>
-            <Text style={[Typography.body, styles.description]}>
-              {t('onboarding.step3Desc')}
-            </Text>
+            <Text style={styles.title}>{t('onboarding.step3Title')}</Text>
+            <Text style={styles.description}>{t('onboarding.step3Desc')}</Text>
 
-            <View style={styles.consentRow}>
+            <View style={styles.consentCard}>
               <Switch
                 value={consentAccepted}
                 onValueChange={setConsentAccepted}
-                trackColor={{ false: Colors.border, true: Colors.primary }}
+                trackColor={{ false: '#CBD5E1', true: '#0D9488' }}
               />
               <Text style={styles.consentLabel}>{t('onboarding.consentCheck')}</Text>
             </View>
@@ -121,46 +128,48 @@ export default function OnboardingScreen() {
         )}
       </ScrollView>
 
-      {/* Bottom Button */}
+      {/* Bottom Floating Bar */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
           style={[
-            styles.button,
-            (step === 2 && !disclaimerAccepted) || (step === 3 && !consentAccepted)
-              ? styles.buttonDisabled
-              : null,
+            styles.continueButton,
+            ((step === 2 && !disclaimerAccepted) || (step === 3 && !consentAccepted)) &&
+              styles.continueButtonDisabled,
           ]}
           onPress={handleNext}
           disabled={(step === 2 && !disclaimerAccepted) || (step === 3 && !consentAccepted)}
+          activeOpacity={0.85}
         >
-          <Text style={styles.buttonText}>
-            {step === 3 ? t('onboarding.getStarted') : t('common.continue')}
+          <Text style={styles.continueButtonText}>
+            {step === 3 ? 'Get Started' : 'Continue'}
           </Text>
+          <AuraIcon name="arrow-right" size={16} color="#FFFFFF" strokeWidth={2.2} />
         </TouchableOpacity>
 
-        {step === 1 && (
-          <TouchableOpacity
-            style={styles.loginLink}
-            onPress={() => router.push('/(auth)/login')}
-          >
-            <Text style={styles.loginLinkText}>
-              Already have an account? <Text style={styles.loginHighlight}>Sign in</Text>
-            </Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={styles.signInLink}
+          onPress={() => router.push('/(auth)/login')}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.signInLinkText}>Already have an account? Sign In</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeContainer: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8FAFC',
   },
   scrollContent: {
-    padding: 24,
-    paddingTop: 16,
+    paddingHorizontal: 20,
+    paddingTop: 32,
+    paddingBottom: 120,
+    maxWidth: 540,
+    width: '100%',
+    alignSelf: 'center',
   },
   stepIndicatorContainer: {
     flexDirection: 'row',
@@ -169,118 +178,153 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   stepDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: Colors.border,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#E2E8F0',
   },
   stepDotActive: {
-    backgroundColor: Colors.primary,
+    backgroundColor: '#0D9488',
   },
   stepLine: {
-    width: 40,
-    height: 2,
-    backgroundColor: Colors.border,
+    width: 48,
+    height: 3,
+    backgroundColor: '#E2E8F0',
     marginHorizontal: 8,
   },
   stepLineActive: {
-    backgroundColor: Colors.primary,
+    backgroundColor: '#0D9488',
   },
   card: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: 24,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 3,
   },
-  badge: {
+  badgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: '#CCFBF1',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    backgroundColor: '#F0FDFA',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 12,
-    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    marginBottom: 14,
   },
   badgeText: {
-    color: Colors.primaryDark,
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0F766E',
   },
   title: {
-    color: Colors.text,
-    marginBottom: 12,
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.5,
+    marginBottom: 10,
   },
   description: {
-    color: Colors.textMuted,
-    marginBottom: 24,
+    fontSize: 14,
+    color: '#64748B',
+    lineHeight: 22,
+    marginBottom: 20,
   },
   featureBox: {
-    backgroundColor: '#F1F5F9',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  featureIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   featureTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.primaryDark,
-    marginBottom: 4,
+    color: '#0F172A',
+    marginBottom: 2,
   },
   featureText: {
-    fontSize: 13,
-    color: Colors.textMuted,
+    fontSize: 12,
+    color: '#64748B',
     lineHeight: 18,
   },
-  consentRow: {
+  consentCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     padding: 16,
-    borderRadius: 12,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#E2E8F0',
+    marginTop: 8,
   },
   consentLabel: {
     flex: 1,
-    marginLeft: 12,
     fontSize: 13,
-    color: Colors.text,
-    lineHeight: 18,
+    color: '#334155',
+    lineHeight: 19,
+    fontWeight: '600',
   },
   bottomBar: {
-    padding: 24,
-    backgroundColor: Colors.card,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: '#E2E8F0',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    alignItems: 'center',
   },
-  button: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 16,
+  continueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#0D9488',
+    width: '100%',
+    maxWidth: 500,
+    paddingVertical: 14,
     borderRadius: 14,
-    alignItems: 'center',
   },
-  buttonDisabled: {
-    backgroundColor: '#94A3B8',
-    opacity: 0.6,
+  continueButtonDisabled: {
+    backgroundColor: '#CBD5E1',
   },
-  buttonText: {
+  continueButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
     fontWeight: '700',
+    fontSize: 15,
   },
-  loginLink: {
-    marginTop: 14,
-    alignItems: 'center',
-    paddingVertical: 4,
+  signInLink: {
+    marginTop: 8,
   },
-  loginLinkText: {
-    fontSize: 14,
-    color: Colors.textMuted,
-  },
-  loginHighlight: {
-    color: Colors.primary,
-    fontWeight: '700',
+  signInLinkText: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '600',
   },
 });
