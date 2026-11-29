@@ -9,6 +9,7 @@ import {
   StyleSheet,
   SafeAreaView,
   Alert,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Colors } from '../../src/theme/colors';
@@ -69,7 +70,7 @@ export default function ReportDetailScreen() {
           {
             id: '1',
             marker_code: 'FERRITIN',
-            marker_name: 'Ferritin',
+            marker_name: 'Ferritin (Iron Reserve)',
             value: 18.5,
             unit: 'ng/mL',
             ref_low: 20.0,
@@ -80,7 +81,7 @@ export default function ReportDetailScreen() {
           {
             id: '2',
             marker_code: 'TSH',
-            marker_name: 'Thyroid Stimulating Hormone',
+            marker_name: 'Thyroid Stimulating Hormone (TSH)',
             value: 3.85,
             unit: 'mIU/L',
             ref_low: 0.45,
@@ -102,7 +103,7 @@ export default function ReportDetailScreen() {
           {
             id: '4',
             marker_code: 'CRP_HS',
-            marker_name: 'hs-CRP (Inflammation)',
+            marker_name: 'hs-CRP (Systemic Inflammation)',
             value: 0.8,
             unit: 'mg/L',
             ref_low: 0.0,
@@ -113,19 +114,20 @@ export default function ReportDetailScreen() {
         ],
         raw_extraction: {
           summary_plain_language:
-            'Your lab panel indicates depleted iron reserves (Ferritin 18.5 ng/mL) and insufficient Vitamin D (22 ng/mL), with healthy low inflammation.',
+            'Your lab panel indicates depleted iron reserves (Ferritin 18.5 ng/mL) and insufficient Vitamin D (22 ng/mL), with healthy low systemic vascular inflammation.',
           modern_perspective:
-            'Depleted ferritin directly impairs tissue oxygenation and thyroid enzyme activity. Optimal functional ferritin levels are generally targeted between 50–90 ng/mL.',
+            'Depleted ferritin directly impairs tissue oxygenation and thyroid enzyme deiodinase activity. Optimal functional medicine ferritin levels are targeted between 50–90 ng/mL for sustained cellular energy.',
           traditional_tcm_perspective:
-            'In TCM, low ferritin signifies Spleen Qi and Blood deficiency. The Spleen is viewed as the manufacturer of Blood; warming, cooked, nutrient-rich foods nourish this vital process.',
+            'In TCM, low ferritin signifies Spleen Qi and Blood deficiency. The Spleen is viewed as the manufacturer of Blood; warming, cooked, nutrient-rich foods nourish this vital constitutional process.',
           suggested_follow_up: [
-            'Discuss iron bisglycinate with Vitamin C with your physician.',
+            'Discuss gentle iron bisglycinate with Vitamin C with your physician.',
             'Include organic bone broths, lentils, and dark leafy greens.',
             'Retest ferritin and iron saturation in 8 to 12 weeks.',
           ],
           questions_for_doctor: [
-            'Does my ferritin level explain my fatigue, and should I start iron supplementation?',
+            'Does my ferritin level explain my morning fatigue, and should I start iron supplementation?',
             'What target Vitamin D level should we aim for over the next 3 months?',
+            'Could we evaluate free active thyroid hormones (Free T3, Free T4) alongside TSH?',
           ],
         },
       });
@@ -177,7 +179,6 @@ export default function ReportDetailScreen() {
     }
 
     setEditingMarker(null);
-    Alert.alert('Corrected', 'Marker value updated successfully.');
   };
 
   const getStatusBadgeStyle = (status: string) => {
@@ -192,8 +193,13 @@ export default function ReportDetailScreen() {
     return styles.statusTextNormal;
   };
 
+  // Count metrics
+  const totalCount = report?.results.length || 0;
+  const attentionCount = report?.results.filter((r) => r.status === 'low' || r.status === 'high').length || 0;
+  const optimalCount = report?.results.filter((r) => r.status === 'normal').length || 0;
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.safeContainer}>
       <Stack.Screen
         options={{
           title: 'Biomarker Report',
@@ -201,26 +207,62 @@ export default function ReportDetailScreen() {
           headerBackTitle: 'Reports',
         }}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={[Typography.h1, styles.title]}>Lab Report Analysis</Text>
-          <Text style={styles.dateText}>Date: {report?.report_date}</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Navigation Breadcrumb */}
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.push('/(tabs)/reports')}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.backButtonText}>‹ Back to Lab Reports</Text>
+        </TouchableOpacity>
+
+        {/* Hero Header Card */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>LABORATORY PANEL ANALYSIS</Text>
+            </View>
+            <View style={styles.completedBadge}>
+              <Text style={styles.completedBadgeText}>COMPLETED</Text>
+            </View>
+          </View>
+
+          <Text style={styles.heroTitle}>Comprehensive Biomarker Panel</Text>
+          <Text style={styles.heroDate}>Report Date: {report?.report_date}</Text>
+
+          {/* Quick Metrics Bar */}
+          <View style={styles.metricsBar}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricNumber}>{totalCount}</Text>
+              <Text style={styles.metricLabel}>Total Markers</Text>
+            </View>
+            <View style={styles.metricDivider} />
+            <View style={styles.metricItem}>
+              <Text style={[styles.metricNumber, { color: '#059669' }]}>{optimalCount}</Text>
+              <Text style={styles.metricLabel}>Optimal Range</Text>
+            </View>
+            <View style={styles.metricDivider} />
+            <View style={styles.metricItem}>
+              <Text style={[styles.metricNumber, { color: '#D97706' }]}>{attentionCount}</Text>
+              <Text style={styles.metricLabel}>Needs Focus</Text>
+            </View>
+          </View>
         </View>
 
         {/* Biomarkers Table */}
         <View style={styles.card}>
-          <Text style={[Typography.h3, styles.cardTitle]}>Biomarkers Overview</Text>
-          <Text style={styles.cardSubtitle}>
-            Tap any marker row to edit misextracted values.
-          </Text>
+          <View style={styles.tableTitleRow}>
+            <Text style={styles.cardHeading}>Biomarkers & Reference Ranges</Text>
+            <Text style={styles.tableHint}>Tap row to edit</Text>
+          </View>
 
           <View style={styles.table}>
             <View style={styles.tableHeader}>
-              <Text style={[styles.tableHeadCell, { flex: 2 }]}>Marker</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1.5 }]}>Value</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1.5 }]}>Reference</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1 }]}>Status</Text>
+              <Text style={[styles.tableHeadCell, { flex: 2.2 }]}>BIOMARKER</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.5 }]}>VALUE</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.5 }]}>REFERENCE</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.2 }]}>STATUS</Text>
             </View>
 
             {report?.results.map((m) => (
@@ -228,22 +270,28 @@ export default function ReportDetailScreen() {
                 key={m.id}
                 style={styles.tableRow}
                 onPress={() => handleOpenEdit(m)}
+                activeOpacity={0.7}
               >
-                <View style={{ flex: 2 }}>
+                <View style={{ flex: 2.2 }}>
                   <Text style={styles.markerName}>{m.marker_name}</Text>
-                  {m.user_corrected && (
+                  {m.user_corrected ? (
                     <Text style={styles.correctedTag}>✏️ edited</Text>
+                  ) : (
+                    <Text style={styles.tapToEdit}>tap to edit</Text>
                   )}
                 </View>
+
                 <Text style={[styles.cellText, { flex: 1.5, fontWeight: '700' }]}>
                   {m.value} {m.unit}
                 </Text>
+
                 <Text style={[styles.cellText, styles.refText, { flex: 1.5 }]}>
                   {m.ref_low} – {m.ref_high}
                 </Text>
-                <View style={[styles.statusBadge, getStatusBadgeStyle(m.status), { flex: 1 }]}>
+
+                <View style={[styles.statusBadge, getStatusBadgeStyle(m.status), { flex: 1.2 }]}>
                   <Text style={[styles.statusBadgeText, getStatusTextStyle(m.status)]}>
-                    {m.status.toUpperCase()}
+                    {m.status === 'low' ? '↓ LOW' : m.status === 'high' ? '↑ HIGH' : '✓ NORMAL'}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -254,52 +302,71 @@ export default function ReportDetailScreen() {
         {/* Plain Language Summary */}
         {report?.raw_extraction.summary_plain_language && (
           <View style={styles.card}>
-            <Text style={[Typography.h3, styles.cardTitle]}>Plain Language Summary</Text>
-            <Text style={[Typography.body, styles.summaryText]}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={{ fontSize: 20 }}>💡</Text>
+              <Text style={styles.cardHeading}>Executive Summary</Text>
+            </View>
+            <Text style={styles.summaryBodyText}>
               {report.raw_extraction.summary_plain_language}
             </Text>
           </View>
         )}
 
-        {/* Dual Perspectives */}
-        <View style={styles.card}>
-          <View style={styles.perspectiveBadgeModern}>
-            <Text style={styles.perspectiveBadgeTextModern}>🔬 Modern Functional Perspective</Text>
+        {/* Dual Perspectives: Modern Functional Medicine */}
+        <View style={[styles.card, styles.modernCard]}>
+          <View style={styles.perspectiveTagModern}>
+            <Text style={styles.perspectiveTagModernText}>🔬 MODERN & FUNCTIONAL MEDICINE</Text>
           </View>
-          <Text style={[Typography.body, styles.perspectiveText]}>
+          <Text style={styles.perspectiveBody}>
             {report?.raw_extraction.modern_perspective}
           </Text>
+        </View>
 
-          <View style={styles.perspectiveBadgeTCM}>
-            <Text style={styles.perspectiveBadgeTextTCM}>☯️ Traditional TCM Perspective</Text>
+        {/* Dual Perspectives: Traditional Chinese Medicine (TCM) */}
+        <View style={[styles.card, styles.tcmCard]}>
+          <View style={styles.perspectiveTagTcm}>
+            <Text style={styles.perspectiveTagTcmText}>☯️ TRADITIONAL CHINESE MEDICINE (TCM)</Text>
           </View>
-          <Text style={[Typography.body, styles.perspectiveText]}>
+          <Text style={styles.perspectiveBody}>
             {report?.raw_extraction.traditional_tcm_perspective}
           </Text>
         </View>
 
-        {/* Follow-up Questions for Doctor */}
+        {/* Questions for Your Doctor */}
         {report?.raw_extraction.questions_for_doctor && (
           <View style={styles.card}>
-            <Text style={[Typography.h3, styles.cardTitle]}>Questions for Your Doctor</Text>
+            <View style={styles.cardHeaderRow}>
+              <Text style={{ fontSize: 20 }}>🩺</Text>
+              <Text style={styles.cardHeading}>Questions for Your Healthcare Provider</Text>
+            </View>
+            <Text style={styles.cardSubheading}>
+              Empower your clinical consultation with targeted evidence-informed questions:
+            </Text>
+
             {report.raw_extraction.questions_for_doctor.map((q, idx) => (
-              <Text key={idx} style={styles.bulletItem}>
-                • {q}
-              </Text>
+              <View key={idx} style={styles.questionItem}>
+                <Text style={styles.questionNumber}>{idx + 1}.</Text>
+                <Text style={styles.questionText}>"{q}"</Text>
+              </View>
             ))}
           </View>
         )}
+
+        <View style={{ height: 40 }} />
       </ScrollView>
 
       {/* Value Edit Modal */}
-      <Modal visible={Boolean(editingMarker)} transparent animationType="slide">
+      <Modal visible={Boolean(editingMarker)} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
-            <Text style={[Typography.h3, styles.modalTitle]}>
+            <Text style={styles.modalTitle}>
               Edit {editingMarker?.marker_name}
             </Text>
+            <Text style={styles.modalSub}>
+              Manually correct misread OCR values or reference intervals.
+            </Text>
 
-            <Text style={styles.modalLabel}>Biomarker Value</Text>
+            <Text style={styles.modalLabel}>Biomarker Numeric Value</Text>
             <TextInput
               style={styles.modalInput}
               value={editValue}
@@ -307,7 +374,7 @@ export default function ReportDetailScreen() {
               keyboardType="numeric"
             />
 
-            <Text style={styles.modalLabel}>Unit</Text>
+            <Text style={styles.modalLabel}>Measurement Unit</Text>
             <TextInput
               style={styles.modalInput}
               value={editUnit}
@@ -318,12 +385,14 @@ export default function ReportDetailScreen() {
               <TouchableOpacity
                 style={styles.modalCancelBtn}
                 onPress={() => setEditingMarker(null)}
+                activeOpacity={0.8}
               >
                 <Text style={styles.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalSaveBtn}
                 onPress={handleSaveCorrection}
+                activeOpacity={0.8}
               >
                 <Text style={styles.modalSaveText}>Save Correction</Text>
               </TouchableOpacity>
@@ -336,207 +405,367 @@ export default function ReportDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeContainer: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8FAFC',
   },
-  scroll: {
-    padding: 18,
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'web' ? 20 : 10,
+    paddingBottom: 40,
+    maxWidth: 960,
+    alignSelf: 'center',
+    width: '100%',
   },
-  header: {
-    marginBottom: 16,
+  backButton: {
+    marginBottom: 14,
+    alignSelf: 'flex-start',
   },
-  title: {
-    color: Colors.text,
+  backButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0D9488',
   },
-  dateText: {
-    color: Colors.textMuted,
-    marginTop: 4,
-  },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    padding: 16,
+  heroCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  cardTitle: {
-    color: Colors.text,
-    marginBottom: 4,
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
   },
-  cardSubtitle: {
+  heroBadge: {
+    backgroundColor: '#F0FDFA',
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  heroBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0F766E',
+    letterSpacing: 0.5,
+  },
+  completedBadge: {
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  completedBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#15803D',
+  },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 2,
+  },
+  heroDate: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 16,
+  },
+  metricsBar: {
+    flexDirection: 'row',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    justifyContent: 'space-around',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  metricItem: {
+    alignItems: 'center',
+  },
+  metricNumber: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  metricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 2,
+  },
+  metricDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: '#E2E8F0',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  tableTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  cardHeading: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  tableHint: {
     fontSize: 12,
-    color: Colors.textMuted,
-    marginBottom: 12,
+    color: '#0D9488',
+    fontWeight: '600',
+  },
+  cardSubheading: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 14,
+    lineHeight: 18,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
   },
   table: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    overflow: 'hidden',
   },
   tableHeader: {
     flexDirection: 'row',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    backgroundColor: '#F1F5F9',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   tableHeadCell: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textMuted,
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#475569',
+    letterSpacing: 0.5,
   },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
   markerName: {
     fontSize: 13,
-    fontWeight: '600',
-    color: Colors.text,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   correctedTag: {
     fontSize: 10,
-    color: Colors.primaryDark,
+    color: '#0D9488',
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  tapToEdit: {
+    fontSize: 10,
+    color: '#94A3B8',
     marginTop: 2,
   },
   cellText: {
     fontSize: 13,
-    color: Colors.text,
+    color: '#334155',
   },
   refText: {
-    color: Colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
+    color: '#64748B',
   },
   statusBadge: {
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    paddingHorizontal: 6,
     borderRadius: 6,
     alignItems: 'center',
-  },
-  statusBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
   },
   statusBadgeLow: {
     backgroundColor: '#FEF3C7',
   },
-  statusTextLow: {
-    color: '#B45309',
-    fontSize: 10,
-    fontWeight: '700',
+  statusBadgeNormal: {
+    backgroundColor: '#DCFCE7',
   },
   statusBadgeHigh: {
     backgroundColor: '#FEE2E2',
   },
-  statusTextHigh: {
-    color: Colors.dangerDark,
+  statusBadgeText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-  statusBadgeNormal: {
-    backgroundColor: '#D1FAE5',
+  statusTextLow: {
+    color: '#B45309',
   },
   statusTextNormal: {
-    color: '#065F46',
-    fontSize: 10,
-    fontWeight: '700',
+    color: '#15803D',
   },
-  summaryText: {
-    color: Colors.text,
-    lineHeight: 22,
+  statusTextHigh: {
+    color: '#B91C1C',
   },
-  perspectiveBadgeModern: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.modernBadge,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  perspectiveBadgeTextModern: {
-    color: Colors.modernText,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  perspectiveBadgeTCM: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.tcmBadge,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  perspectiveBadgeTextTCM: {
-    color: Colors.tcmText,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  perspectiveText: {
-    color: Colors.text,
-    lineHeight: 22,
-  },
-  bulletItem: {
+  summaryBodyText: {
     fontSize: 14,
-    color: Colors.text,
+    color: '#334155',
     lineHeight: 22,
-    marginBottom: 6,
+  },
+  modernCard: {
+    backgroundColor: '#F0FDFA',
+    borderColor: '#99F6E4',
+  },
+  perspectiveTagModern: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#CCFBF1',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 8,
+  },
+  perspectiveTagModernText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0F766E',
+  },
+  tcmCard: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  perspectiveTagTcm: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 8,
+  },
+  perspectiveTagTcmText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  perspectiveBody: {
+    fontSize: 14,
+    color: '#334155',
+    lineHeight: 22,
+  },
+  questionItem: {
+    flexDirection: 'row',
+    marginBottom: 8,
+    paddingLeft: 4,
+  },
+  questionNumber: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0D9488',
+    marginRight: 8,
+  },
+  questionText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#334155',
+    lineHeight: 20,
+    fontStyle: 'italic',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center',
-    padding: 24,
+    alignItems: 'center',
+    padding: 20,
   },
   modalBox: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    padding: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 420,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 8,
   },
   modalTitle: {
-    marginBottom: 16,
-    color: Colors.text,
-  },
-  modalLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textMuted,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
     marginBottom: 4,
   },
+  modalSub: {
+    fontSize: 12,
+    color: '#64748B',
+    marginBottom: 16,
+  },
+  modalLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 6,
+    marginTop: 8,
+  },
   modalInput: {
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 8,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     fontSize: 15,
-    marginBottom: 12,
+    color: '#0F172A',
   },
   modalBtnRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 12,
+    gap: 12,
+    marginTop: 22,
   },
   modalCancelBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
   },
   modalCancelText: {
-    color: Colors.textMuted,
+    fontSize: 14,
     fontWeight: '600',
+    color: '#64748B',
   },
   modalSaveBtn: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    flex: 1,
+    backgroundColor: '#0D9488',
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
   },
   modalSaveText: {
-    color: '#FFFFFF',
+    fontSize: 14,
     fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +30,6 @@ export default function HomeScreen() {
       return;
     }
 
-    // Navigate to chat with prompt parameter
     router.push({
       pathname: '/chat/new',
       params: { initialPrompt: textToSend },
@@ -37,248 +37,424 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Discreet Medical Disclaimer Banner (Mandatory F5) */}
-        <View style={styles.disclaimerBanner}>
-          <Text style={styles.disclaimerText}>
-            ℹ️ {t('common.disclaimer')}
-          </Text>
-        </View>
-
-        {/* Header Greeting */}
-        <View style={styles.header}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={[Typography.h1, styles.greeting]}>{t('home.greeting')}</Text>
-            <TouchableOpacity
-              style={styles.headerLoginBtn}
-              onPress={() => router.push('/(auth)/login')}
-            >
-              <Text style={styles.headerLoginBtnText}>👤 Sign In</Text>
-            </TouchableOpacity>
+    <SafeAreaView style={styles.safeContainer}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Brand Top Header */}
+        <View style={styles.brandHeader}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandBadge}>
+              <Text style={{ fontSize: 20 }}>🌿</Text>
+            </View>
+            <View>
+              <Text style={styles.brandTitle}>AuraHealth</Text>
+              <Text style={styles.brandTagline}>Integrative Health Intelligence</Text>
+            </View>
           </View>
-          <Text style={[Typography.body, styles.subtitle]}>
-            Explore your health through modern functional and traditional perspectives.
-          </Text>
-        </View>
 
-        {/* Input Card */}
-        <View style={styles.inputCard}>
-          <TextInput
-            style={styles.textInput}
-            placeholder={t('home.askPlaceholder')}
-            placeholderTextColor={Colors.textMuted}
-            value={question}
-            onChangeText={setQuestion}
-            multiline
-          />
           <TouchableOpacity
-            style={[styles.askBtn, !question.trim() ? styles.askBtnDisabled : null]}
-            onPress={() => handleAsk()}
-            disabled={!question.trim()}
+            style={styles.profilePillBtn}
+            onPress={() => router.push('/(tabs)/profile')}
+            activeOpacity={0.8}
           >
-            <Text style={styles.askBtnText}>Ask Aura</Text>
+            <Text style={styles.profilePillText}>👤 Sarah</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Quick Scan Lab Report Button */}
-        <TouchableOpacity
-          style={styles.scanBanner}
-          onPress={() => router.push('/(tabs)/reports')}
-        >
-          <View style={styles.scanIconBox}>
-            <Text style={{ fontSize: 24 }}>📄</Text>
-          </View>
-          <View style={styles.scanTextBox}>
-            <Text style={styles.scanTitle}>{t('home.scanReport')}</Text>
-            <Text style={styles.scanSubtitle}>Upload PDF or photo of blood work & lab results</Text>
-          </View>
-        </TouchableOpacity>
-
-        {/* Suggested Topics / Chips */}
-        <View style={styles.suggestionsContainer}>
-          <Text style={[Typography.h3, styles.sectionTitle]}>
-            {t('home.suggestionsTitle')}
+        {/* Discreet Medical Disclaimer Banner */}
+        <View style={styles.disclaimerBanner}>
+          <Text style={styles.disclaimerText}>
+            ℹ️ AuraHealth provides educational health information. Non-diagnostic & non-prescriptive.
           </Text>
-          <View style={styles.chipGrid}>
-            {[
-              t('home.chip1'),
-              t('home.chip2'),
-              t('home.chip3'),
-              t('home.chip4'),
-            ].map((chip, idx) => (
-              <TouchableOpacity
-                key={idx}
-                style={styles.chip}
-                onPress={() => handleAsk(chip)}
-              >
-                <Text style={styles.chipText}>💡 {chip}</Text>
-              </TouchableOpacity>
-            ))}
+        </View>
+
+        {/* Hero Greeting */}
+        <View style={styles.heroGreeting}>
+          <Text style={styles.greetingTitle}>How are you feeling today?</Text>
+          <Text style={styles.greetingSub}>
+            Explore symptoms or biomarker questions through Functional Medicine & TCM perspectives.
+          </Text>
+        </View>
+
+        {/* Search & Prompt Card */}
+        <View style={styles.searchCard}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Ask a question or describe your symptoms..."
+            placeholderTextColor="#94A3B8"
+            value={question}
+            onChangeText={setQuestion}
+            multiline
+            returnKeyType="send"
+            onSubmitEditing={() => {
+              if (Platform.OS === 'web') {
+                handleAsk();
+              }
+            }}
+            onKeyPress={(e: any) => {
+              if (
+                Platform.OS === 'web' &&
+                e.nativeEvent?.key === 'Enter' &&
+                !e.nativeEvent?.shiftKey
+              ) {
+                e.preventDefault?.();
+                handleAsk();
+              }
+            }}
+          />
+
+          <View style={styles.searchCardFooter}>
+            <TouchableOpacity
+              style={styles.attachReportBtn}
+              onPress={() => router.push('/(tabs)/reports')}
+              activeOpacity={0.7}
+            >
+              <Text style={{ fontSize: 16 }}>📎</Text>
+              <Text style={styles.attachReportText}>Attach Lab Panel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.consultBtn, !question.trim() && styles.consultBtnDisabled]}
+              onPress={() => handleAsk()}
+              disabled={!question.trim()}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.consultBtnText}>Ask Aura ➤</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* Emergency Access Pill */}
+        {/* Fast Action Grid */}
+        <Text style={styles.sectionHeading}>Clinical Toolsets</Text>
+        <View style={styles.actionGrid}>
+          {/* Action 1: Upload Lab Panel */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push('/(tabs)/reports')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#F0FDFA' }]}>
+              <Text style={{ fontSize: 24 }}>📄</Text>
+            </View>
+            <Text style={styles.actionCardTitle}>Lab Biomarkers</Text>
+            <Text style={styles.actionCardSub}>Scan blood panels & track optimal ranges</Text>
+          </TouchableOpacity>
+
+          {/* Action 2: Fatigue & Thyroid Protocol */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => handleAsk('What are root causes of persistent morning fatigue from functional and TCM perspectives?')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
+              <Text style={{ fontSize: 24 }}>⚡</Text>
+            </View>
+            <Text style={styles.actionCardTitle}>Energy & Thyroid</Text>
+            <Text style={styles.actionCardSub}>Morning lethargy & metabolic vitality</Text>
+          </TouchableOpacity>
+
+          {/* Action 3: Sleep & Cortisol Rhythms */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => handleAsk('How can I optimize deep restorative sleep and stop waking up at 3am?')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#EDE9FE' }]}>
+              <Text style={{ fontSize: 24 }}>🌙</Text>
+            </View>
+            <Text style={styles.actionCardTitle}>Deep Sleep</Text>
+            <Text style={styles.actionCardSub}>Circadian cortisol & 3am awakening</Text>
+          </TouchableOpacity>
+
+          {/* Action 4: Gut & Inflammation */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => handleAsk('What are integrative strategies for post-meal bloating and systemic inflammation?')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#DCFCE7' }]}>
+              <Text style={{ fontSize: 24 }}>🍵</Text>
+            </View>
+            <Text style={styles.actionCardTitle}>Gut & Digestion</Text>
+            <Text style={styles.actionCardSub}>Microbiome barrier & Spleen Qi</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Suggested Consultation Topics */}
+        <Text style={[styles.sectionHeading, { marginTop: 24 }]}>Popular Inquiries</Text>
+        <View style={styles.chipGrid}>
+          {[
+            'Ferritin vs Hemoglobin in chronic fatigue',
+            'Spleen Qi deficiency diet in TCM',
+            'Vitamin D3 and K2 cofactors',
+            'Subclinical TSH elevation (3.5 - 4.5 mIU/L)',
+          ].map((chip, idx) => (
+            <TouchableOpacity
+              key={idx}
+              style={styles.topicChip}
+              onPress={() => handleAsk(chip)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.topicChipText}>💡 {chip}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Emergency Assistance Access Banner */}
         <TouchableOpacity
-          style={styles.emergencyPill}
+          style={styles.emergencyBanner}
           onPress={() => router.push('/emergency')}
+          activeOpacity={0.85}
         >
-          <Text style={styles.emergencyPillText}>
-            🚨 In distress? Tap for Emergency Assistance
-          </Text>
+          <View style={styles.emergencyIconBox}>
+            <Text style={{ fontSize: 18 }}>🚨</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.emergencyTitle}>In Urgent Medical Need?</Text>
+            <Text style={styles.emergencySub}>One-tap direct access to national emergency dispatchers</Text>
+          </View>
+          <Text style={styles.emergencyArrow}>→</Text>
         </TouchableOpacity>
+
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeContainer: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8FAFC',
   },
-  scroll: {
-    padding: 20,
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'web' ? 24 : 12,
+    paddingBottom: 40,
+    maxWidth: 960,
+    alignSelf: 'center',
+    width: '100%',
   },
-  disclaimerBanner: {
-    backgroundColor: '#FEF3C7',
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: Colors.warning,
-  },
-  disclaimerText: {
-    fontSize: 12,
-    color: '#92400E',
-    lineHeight: 16,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  headerLoginBtn: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  headerLoginBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  greeting: {
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  subtitle: {
-    color: Colors.textMuted,
-  },
-  inputCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: 16,
-  },
-  textInput: {
-    minHeight: 80,
-    fontSize: 15,
-    color: Colors.text,
-    textAlignVertical: 'top',
-    marginBottom: 12,
-  },
-  askBtn: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 12,
-    borderRadius: 10,
+  brandHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 16,
   },
-  askBtnDisabled: {
-    backgroundColor: '#CBD5E1',
-  },
-  askBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  scanBanner: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#CCFBF1',
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 24,
+    gap: 12,
+  },
+  brandBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F0FDFA',
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#99F6E4',
   },
-  scanIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
+  brandTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.3,
   },
-  scanTextBox: {
-    flex: 1,
-  },
-  scanTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.primaryDark,
-    marginBottom: 2,
-  },
-  scanSubtitle: {
+  brandTagline: {
     fontSize: 12,
-    color: Colors.primaryDark,
-    opacity: 0.8,
+    color: '#0D9488',
+    fontWeight: '600',
   },
-  suggestionsContainer: {
+  profilePillBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  profilePillText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  disclaimerBanner: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  disclaimerText: {
+    fontSize: 11,
+    color: '#64748B',
+    lineHeight: 16,
+    textAlign: 'center',
+  },
+  heroGreeting: {
+    marginBottom: 18,
+  },
+  greetingTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.5,
+    marginBottom: 6,
+  },
+  greetingSub: {
+    fontSize: 14,
+    color: '#64748B',
+    lineHeight: 22,
+  },
+  searchCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
     marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 3,
   },
-  sectionTitle: {
-    color: Colors.text,
+  searchInput: {
+    fontSize: 15,
+    color: '#0F172A',
+    minHeight: 70,
+    textAlignVertical: 'top',
+    lineHeight: 22,
     marginBottom: 12,
   },
-  chipGrid: {
-    flexDirection: 'column',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: Colors.card,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipText: {
-    fontSize: 14,
-    color: Colors.text,
-    fontWeight: '500',
-  },
-  emergencyPill: {
-    backgroundColor: '#FEE2E2',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+  searchCardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 12,
+  },
+  attachReportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  attachReportText: {
+    fontSize: 13,
+    color: '#0D9488',
+    fontWeight: '600',
+  },
+  consultBtn: {
+    backgroundColor: '#0D9488',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  consultBtnDisabled: {
+    backgroundColor: '#CBD5E1',
+  },
+  consultBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  sectionHeading: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 14,
+  },
+  actionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 16,
+  },
+  actionCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  actionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  actionCardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  actionCardSub: {
+    fontSize: 12,
+    color: '#64748B',
+    lineHeight: 16,
+  },
+  chipGrid: {
+    gap: 8,
+    marginBottom: 24,
+  },
+  topicChip: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  topicChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  emergencyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
     borderColor: '#FECACA',
-    marginTop: 8,
-    marginBottom: 20,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
   },
-  emergencyPillText: {
-    color: Colors.dangerDark,
-    fontSize: 13,
+  emergencyIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emergencyTitle: {
+    fontSize: 14,
     fontWeight: '700',
+    color: '#B91C1C',
+  },
+  emergencySub: {
+    fontSize: 12,
+    color: '#991B1B',
+    marginTop: 1,
+  },
+  emergencyArrow: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
 });
