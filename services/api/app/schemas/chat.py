@@ -1,12 +1,12 @@
 import uuid
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Union
 from pydantic import BaseModel, Field, ConfigDict
 
 
 class MessageCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=4000)
-    conversation_id: Optional[uuid.UUID] = None
+    conversation_id: Optional[Union[uuid.UUID, str]] = None
     attachments: List[Dict[str, Any]] = Field(default_factory=list)
 
 

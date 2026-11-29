@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 // Use local host for web/iOS, or 10.0.2.2 for Android emulator
 const DEFAULT_API_BASE_URL = Platform.select({
   android: 'http://10.0.2.2:8000',
-  default: 'http://localhost:8000',
+  default: 'http://127.0.0.1:8000',
 });
 
 export const DEFAULT_DEV_TOKEN =
@@ -116,6 +116,39 @@ class ApiClient {
     return this.request<any>('/v1/me', {
       method: 'DELETE',
     });
+  }
+
+  // Lab Report Upload (Multipart)
+  async uploadReport(formData: FormData) {
+    const url = `${this.baseUrl}/v1/reports`;
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+    if (this.token) {
+      headers.Authorization = `Bearer ${this.token}`;
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let errorDetail = 'Upload failed';
+        try {
+          const errData = await response.json();
+          errorDetail = errData.detail || errorDetail;
+        } catch {}
+        throw { message: errorDetail, status: response.status } as ApiError;
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      if (error.status) throw error;
+      throw { message: error.message || 'File upload failed', status: 0 } as ApiError;
+    }
   }
 }
 

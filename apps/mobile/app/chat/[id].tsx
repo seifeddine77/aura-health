@@ -11,7 +11,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
@@ -130,6 +130,13 @@ TSH (Thyroid Stimulating Hormone) is the pituitary messenger that signals your t
 
   return (
     <SafeAreaView style={styles.container}>
+      <Stack.Screen
+        options={{
+          title: 'AI Consultation',
+          headerTitleAlign: 'center',
+          headerBackTitle: 'Back',
+        }}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
@@ -181,8 +188,25 @@ TSH (Thyroid Stimulating Hormone) is the pituitary messenger that signals your t
             placeholder={t('home.askPlaceholder')}
             placeholderTextColor={Colors.textMuted}
             value={inputText}
-            onChangeText={setInputText}
+            onChangeText={(val) => setInputText(val.replace(/^\n+/, ''))}
             multiline
+            returnKeyType="send"
+            onSubmitEditing={() => {
+              if (Platform.OS === 'web') {
+                handleSend();
+              }
+            }}
+            onKeyPress={(e: any) => {
+              if (
+                Platform.OS === 'web' &&
+                e.nativeEvent?.key === 'Enter' &&
+                !e.nativeEvent?.shiftKey
+              ) {
+                e.preventDefault?.();
+                handleSend();
+                setTimeout(() => setInputText(''), 10);
+              }
+            }}
           />
 
           <TouchableOpacity

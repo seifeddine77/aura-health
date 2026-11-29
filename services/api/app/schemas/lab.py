@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, date
-from typing import Optional, List, Dict, Any, Literal
+from typing import Optional, List, Dict, Any, Literal, Union
 from pydantic import BaseModel, ConfigDict
 
 
@@ -27,15 +27,15 @@ class LabResultUpdate(BaseModel):
 
 
 class LabResultResponse(LabResultBase):
-    id: uuid.UUID
-    report_id: uuid.UUID
+    id: Union[uuid.UUID, str]
+    report_id: Union[uuid.UUID, str]
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class LabReportResponse(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: Union[uuid.UUID, str]
+    user_id: Union[uuid.UUID, str]
     file_path: str
     report_date: Optional[date] = None
     status: str

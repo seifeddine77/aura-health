@@ -77,16 +77,26 @@ async def stream_chat_message(
         )
 
     # 4. Conversation Setup & History Retrieval
+    conversation = None
     if body.conversation_id:
-        stmt = (
-            select(Conversation)
-            .where(Conversation.id == body.conversation_id, Conversation.user_id == user_id)
-            .options(selectinload(Conversation.messages))
-        )
-        conversation = db.execute(stmt).scalar_one_or_none()
-        if not conversation:
-            raise HTTPException(status_code=404, detail="Conversation not found.")
-    else:
+        target_uuid = None
+        if isinstance(body.conversation_id, uuid.UUID):
+            target_uuid = body.conversation_id
+        elif isinstance(body.conversation_id, str):
+            try:
+                target_uuid = uuid.UUID(body.conversation_id)
+            except ValueError:
+                target_uuid = None
+
+        if target_uuid:
+            stmt = (
+                select(Conversation)
+                .where(Conversation.id == target_uuid, Conversation.user_id == user_id)
+                .options(selectinload(Conversation.messages))
+            )
+            conversation = db.execute(stmt).scalar_one_or_none()
+
+    if not conversation:
         # Create new conversation with title inferred from first message
         title_summary = body.content[:40] + ("..." if len(body.content) > 40 else "")
         conversation = Conversation(
