@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, ConfigDict
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.profile import HealthProfileResponse
 from app.schemas.consent import ConsentResponse
 from app.schemas.chat import ConversationResponse
@@ -36,6 +36,7 @@ class SafetyEventResponse(BaseModel):
 class GDPRDataExportResponse(BaseModel):
     user_id: uuid.UUID
     email: str
+    full_name: Optional[str] = None
     locale: str
     created_at: datetime
     export_timestamp: datetime
@@ -43,3 +44,4 @@ class GDPRDataExportResponse(BaseModel):
     health_profile: Optional[HealthProfileResponse] = None
     conversations: List[ConversationResponse]
     lab_reports: List[LabReportResponse]
+    daily_checkins: List[Dict[str, Any]] = Field(default_factory=list)

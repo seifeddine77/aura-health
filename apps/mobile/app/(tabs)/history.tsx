@@ -1,17 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   TextInput,
+  Modal,
   StyleSheet,
   SafeAreaView,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../src/services/apiClient';
+import { useAuthStore } from '../../src/store/authStore';
 import AuraIcon from '../../src/components/AuraIcon';
 
 interface ConversationItem {
@@ -20,53 +22,58 @@ interface ConversationItem {
   updated_at: string;
 }
 
-const DEMO_CONVERSATIONS: ConversationItem[] = [
-  {
-    id: 'demo-fatigue-tsh',
-    title: 'Morning fatigue & TSH thyroid panel analysis',
-    updated_at: '2026-11-22T09:30:00Z',
-  },
-  {
-    id: 'demo-sleep-magnesium',
-    title: 'Deep sleep optimization & magnesium bisglycinate',
-    updated_at: '2026-11-18T14:15:00Z',
-  },
-  {
-    id: 'demo-gut-inflammation',
-    title: 'Gut health & Spleen-Stomach energetic balance in TCM',
-    updated_at: '2026-11-10T18:00:00Z',
-  },
-];
-
 export default function HistoryScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [conversations, setConversations] = useState<ConversationItem[]>(DEMO_CONVERSATIONS);
+  const { isAuthenticated } = useAuthStore();
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<'all' | 'mine' | 'cases'>('all');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadConversations();
-  }, []);
+  const [deleteTarget, setDeleteTarget] = useState<ConversationItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const loadConversations = async () => {
+  const loadConversations = useCallback(async () => {
+    if (!isAuthenticated) {
+      setConversations([]);
+      setErrorMsg('Sign in to view and manage your saved consultation history.');
+      return;
+    }
     setLoading(true);
+    setErrorMsg(null);
     try {
-      const data = await (apiClient as any).request('/v1/chat/conversations');
-      if (Array.isArray(data) && data.length > 0) {
-        setConversations(data);
-      } else {
-        setConversations(DEMO_CONVERSATIONS);
-      }
-    } catch {
-      setConversations(DEMO_CONVERSATIONS);
+      const data = await apiClient.getConversations();
+      setConversations(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      setConversations([]);
+      setErrorMsg(err?.message || 'Unable to load consultation history from server.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
-  const handleStartNew = () => {
-    router.push('/chat/new');
+  useFocusEffect(
+    useCallback(() => {
+      loadConversations();
+    }, [loadConversations])
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setErrorMsg(null);
+    try {
+      await apiClient.deleteConversation(deleteTarget.id);
+      setConversations((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not delete conversation. Please retry.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const filteredConversations = conversations.filter((c) =>
@@ -79,12 +86,18 @@ export default function HistoryScreen() {
         {/* Header */}
         <View style={styles.topHeader}>
           <View>
-            <Text style={styles.screenTitle}>{t('tabs.history')}</Text>
-            <Text style={styles.screenSub}>Review your past integrative clinical dialogues</Text>
+            <Text style={styles.screenTitle}>{t('history.title')}</Text>
+            <Text style={styles.screenSub}>
+              {loading ? t('common.loading') : t('history.subtitle')}
+            </Text>
           </View>
-          <TouchableOpacity style={styles.newChatBtn} onPress={handleStartNew} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.newChatBtn}
+            onPress={() => router.push('/chat/new')}
+            activeOpacity={0.85}
+          >
             <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
-            <Text style={styles.newChatBtnText}>New Consultation</Text>
+            <Text style={styles.newChatBtnText}>{t('history.startNew')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -93,7 +106,7 @@ export default function HistoryScreen() {
           <AuraIcon name="search" size={16} color="#94A3B8" strokeWidth={2} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search discussions by topic or keyword..."
+            placeholder="Search consultations by topic..."
             placeholderTextColor="#94A3B8"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -105,19 +118,44 @@ export default function HistoryScreen() {
           ) : null}
         </View>
 
-        {/* List of Conversations */}
+        <View style={{ height: 4 }} />
+
+        {errorMsg && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: '#FEF2F2',
+              borderWidth: 1,
+              borderColor: '#FECACA',
+              borderRadius: 12,
+              padding: 12,
+              marginBottom: 12,
+            }}
+          >
+            <AuraIcon name="alert-triangle" size={14} color="#DC2626" strokeWidth={2} />
+            <Text style={{ flex: 1, fontSize: 12, fontWeight: '600', color: '#B91C1C' }}>
+              {errorMsg}
+            </Text>
+          </View>
+        )}
+
+        {/* List */}
         {filteredConversations.length === 0 ? (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
               <AuraIcon name="message-circle" size={32} color="#0D9488" strokeWidth={2} />
             </View>
-            <Text style={styles.emptyTitle}>No Consultations Found</Text>
+            <Text style={styles.emptyTitle}>{t('history.emptyTitle')}</Text>
             <Text style={styles.emptyText}>
-              {searchQuery
-                ? 'No discussions matched your search term.'
-                : 'Ask your first integrative health inquiry to begin.'}
+              {searchQuery ? t('history.emptySub') : t('history.emptySub')}
             </Text>
-            <TouchableOpacity style={styles.startBtn} onPress={handleStartNew} activeOpacity={0.85}>
+            <TouchableOpacity
+              style={styles.startBtn}
+              onPress={() => router.push('/chat/new')}
+              activeOpacity={0.85}
+            >
               <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={styles.startBtnText}>Start Consultation</Text>
             </TouchableOpacity>
@@ -128,42 +166,102 @@ export default function HistoryScreen() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.convCard}
-                onPress={() => router.push(`/chat/${item.id}`)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.convIconBox}>
-                  <AuraIcon name="message-circle" size={18} color="#0D9488" strokeWidth={2} />
-                </View>
+            renderItem={({ item }) => {
+              const isDemo = item.id.startsWith('demo-');
+              return (
+                <View style={styles.convCard}>
+                  <TouchableOpacity
+                    style={styles.convMainBtn}
+                    onPress={() => router.push(`/chat/${item.id}`)}
+                    activeOpacity={0.75}
+                  >
+                    <View
+                      style={[
+                        styles.convIconBox,
+                        isDemo && { backgroundColor: '#FEF3C7' },
+                      ]}
+                    >
+                      <AuraIcon
+                        name={isDemo ? 'book-open' : 'message-circle'}
+                        size={18}
+                        color={isDemo ? '#D97706' : '#0D9488'}
+                        strokeWidth={2}
+                      />
+                    </View>
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.convTitle}>{item.title}</Text>
-                  <Text style={styles.convDate}>
-                    {new Date(item.updated_at).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </Text>
-                </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.titleTagRow}>
+                        <Text style={styles.convTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                      </View>
+                      <Text style={styles.convDate}>
+                        {isDemo ? 'Reference Case • ' : 'Saved Thread • '}
+                        {new Date(item.updated_at).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
 
-                <AuraIcon name="chevron-right" size={18} color="#CBD5E1" strokeWidth={2} />
-              </TouchableOpacity>
-            )}
+                  <View style={styles.cardActions}>
+                    {!isDemo && (
+                      <TouchableOpacity
+                        style={styles.deleteBtn}
+                        onPress={() => setDeleteTarget(item)}
+                        activeOpacity={0.75}
+                      >
+                        <AuraIcon name="trash" size={15} color="#DC2626" strokeWidth={2} />
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      onPress={() => router.push(`/chat/${item.id}`)}
+                      activeOpacity={0.75}
+                    >
+                      <AuraIcon name="chevron-right" size={18} color="#CBD5E1" strokeWidth={2} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            }}
           />
         )}
       </View>
+
+      {/* Delete Confirmation Modal */}
+      <Modal visible={Boolean(deleteTarget)} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{t('history.deleteModalTitle')}</Text>
+            <Text style={styles.modalSub}>{t('history.deleteModalBody')}</Text>
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setDeleteTarget(null)}
+              >
+                <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalDeleteBtn}
+                onPress={handleConfirmDelete}
+                disabled={deleting}
+              >
+                <Text style={styles.modalDeleteText}>
+                  {deleting ? t('common.loading') : t('common.delete')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeContainer: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
+  safeContainer: { flex: 1, backgroundColor: '#F8FAFC' },
   innerContainer: {
     flex: 1,
     paddingHorizontal: 20,
@@ -178,17 +276,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  screenTitle: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.5,
-  },
-  screenSub: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 2,
-  },
+  screenTitle: { fontSize: 26, fontWeight: '800', color: '#0F172A', letterSpacing: -0.5 },
+  screenSub: { fontSize: 13, color: '#64748B', marginTop: 2 },
   newChatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -198,11 +287,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
   },
-  newChatBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
+  newChatBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,28 +297,35 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    marginBottom: 16,
+    marginBottom: 12,
     gap: 10,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: '#0F172A',
+  searchInput: { flex: 1, fontSize: 14, color: '#0F172A' },
+  filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 16 },
+  filterPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
   },
-  list: {
-    paddingBottom: 40,
-  },
+  filterPillActive: { backgroundColor: '#0D9488', borderColor: '#0D9488' },
+  filterPillText: { fontSize: 12, fontWeight: '700', color: '#64748B' },
+  filterPillTextActive: { color: '#FFFFFF' },
+  list: { paddingBottom: 40 },
   convCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 16,
+    padding: 14,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 12,
+    gap: 10,
   },
+  convMainBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   convIconBox: {
     width: 40,
     height: 40,
@@ -242,22 +334,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  convTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 4,
-  },
-  convDate: {
-    fontSize: 12,
-    color: '#64748B',
-  },
-  emptyContainer: {
-    flex: 1,
+  titleTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  convTitle: { fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 3 },
+  convDate: { fontSize: 12, color: '#64748B' },
+  cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  deleteBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
   },
+  emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyIconCircle: {
     width: 64,
     height: 64,
@@ -267,12 +356,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 6,
-  },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 6 },
   emptyText: {
     fontSize: 13,
     color: '#64748B',
@@ -290,9 +374,39 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  startBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
+  startBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
   },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 22,
+    width: '100%',
+    maxWidth: 380,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 6 },
+  modalSub: { fontSize: 13, color: '#64748B', lineHeight: 19, marginBottom: 18 },
+  modalBtnRow: { flexDirection: 'row', gap: 12 },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+  },
+  modalCancelText: { fontSize: 13, fontWeight: '700', color: '#64748B' },
+  modalDeleteBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+  },
+  modalDeleteText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
 });

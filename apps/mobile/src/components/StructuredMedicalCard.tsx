@@ -8,6 +8,7 @@ import {
   Platform,
 } from 'react-native';
 import AuraIcon, { IconName } from './AuraIcon';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   content: string;
@@ -28,7 +29,8 @@ interface ParsedSection {
 }
 
 export default function StructuredMedicalCard({ content }: Props) {
-  const { sections, disclaimer, rawFallback } = parseMedicalContent(content);
+  const { t } = useTranslation();
+  const { sections, disclaimer, rawFallback } = parseMedicalContent(content, t);
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -52,7 +54,9 @@ export default function StructuredMedicalCard({ content }: Props) {
       await Share.share({
         message: `AuraHealth Integrative Consultation:\n\n${content}`,
       });
-    } catch {}
+    } catch (err) {
+      if (__DEV__) console.warn('Share sheet dismissed or unavailable', err);
+    }
   };
 
   const handleCopyText = (textToCopy: string, label: string) => {
@@ -72,16 +76,16 @@ export default function StructuredMedicalCard({ content }: Props) {
         <View style={styles.topBadgeBar}>
           <View style={styles.integratedPill}>
             <AuraIcon name="sparkles" size={14} color="#0D9488" strokeWidth={2.2} />
-            <Text style={styles.integratedPillText}>Integrative Health Analysis</Text>
+            <Text style={styles.integratedPillText}>{t('chatCard.headerTitle')}</Text>
           </View>
           <View style={styles.badgeGroup}>
             <View style={styles.modernBadge}>
               <AuraIcon name="microscope" size={12} color="#0369A1" strokeWidth={2.2} />
-              <Text style={styles.modernBadgeText}>Functional</Text>
+              <Text style={styles.modernBadgeText}>{t('chatCard.functionalTag')}</Text>
             </View>
             <View style={styles.tcmBadge}>
               <AuraIcon name="compass" size={12} color="#B45309" strokeWidth={2.2} />
-              <Text style={styles.tcmBadgeText}>TCM</Text>
+              <Text style={styles.tcmBadgeText}>{t('chatCard.tcmTag')}</Text>
             </View>
           </View>
         </View>
@@ -143,7 +147,7 @@ export default function StructuredMedicalCard({ content }: Props) {
                         strokeWidth={2}
                       />
                       <Text style={styles.microCopyText}>
-                        {copiedStatus === section.id ? 'Copied' : 'Copy'}
+                        {copiedStatus === section.id ? t('chatCard.copied') : t('chatCard.copy')}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -165,7 +169,7 @@ export default function StructuredMedicalCard({ content }: Props) {
         <View style={styles.actionToolbar}>
           <TouchableOpacity style={styles.toolBtn} onPress={handleShare} activeOpacity={0.7}>
             <AuraIcon name="share" size={13} color="#475569" strokeWidth={2} />
-            <Text style={styles.toolBtnText}>Share Report</Text>
+            <Text style={styles.toolBtnText}>{t('chatCard.shareReport')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.toolBtn}
@@ -179,7 +183,7 @@ export default function StructuredMedicalCard({ content }: Props) {
               strokeWidth={2}
             />
             <Text style={styles.toolBtnText}>
-              {copiedStatus === 'all' ? 'Copied All' : 'Copy Consultation'}
+              {copiedStatus === 'all' ? t('chatCard.copiedAll') : t('chatCard.copyAll')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -230,7 +234,10 @@ export default function StructuredMedicalCard({ content }: Props) {
   );
 }
 
-function parseMedicalContent(rawContent: string): {
+function parseMedicalContent(
+  rawContent: string,
+  t: (k: string) => string
+): {
   sections: ParsedSection[];
   disclaimer?: string;
   rawFallback: string;
@@ -243,10 +250,10 @@ function parseMedicalContent(rawContent: string): {
   let disclaimerText: string | undefined;
 
   const disclaimerMatch = rawContent.match(
-    /(?:\n---|\n)?(?:\*Disclaimer:|\bDisclaimer:)\s*([\s\S]*?)(?:\*|$)/i
+    /(?:\n---|\n)?(?:\*(?:Disclaimer|Avertissement\s*|إخلاء مسؤولية):|\b(?:Disclaimer|Avertissement\s*|إخلاء مسؤولية):)\s*([\s\S]*?)(?:\*|$)/i
   );
   if (disclaimerMatch) {
-    disclaimerText = `Disclaimer: ${disclaimerMatch[1].trim()}`;
+    disclaimerText = disclaimerMatch[1].trim();
     cleanContent = rawContent.replace(disclaimerMatch[0], '').trim();
   }
 
@@ -261,7 +268,7 @@ function parseMedicalContent(rawContent: string): {
 
     const lower = rawTitle.toLowerCase();
     let type: ParsedSection['type'] = 'general';
-    let badge = 'Perspective';
+    let badge = t('chatCard.badgeDefault');
     let iconName: IconName = 'clipboard';
     let iconColor = '#0D9488';
     let badgeBg = '#E0F2FE';
@@ -269,54 +276,103 @@ function parseMedicalContent(rawContent: string): {
     let cardBorder = '#E2E8F0';
     let accentBg = '#FFFFFF';
 
-    if (lower.includes('summary') || lower.includes('1.')) {
+    if (
+      lower.includes('summary') ||
+      lower.includes('résumé') ||
+      lower.includes('synthèse') ||
+      lower.includes('الخلاصة') ||
+      lower.includes('ملخص') ||
+      lower.includes('1.')
+    ) {
       type = 'summary';
-      badge = 'Executive Summary';
+      badge = t('chatCard.badgeSummary');
       iconName = 'sparkles';
       iconColor = '#0284C7';
       badgeBg = '#E0F2FE';
       badgeText = '#0369A1';
       cardBorder = '#BAE6FD';
       accentBg = '#F0F9FF';
-    } else if (lower.includes('modern') || lower.includes('functional') || lower.includes('conventional') || lower.includes('2.')) {
+    } else if (
+      lower.includes('modern') ||
+      lower.includes('functional') ||
+      lower.includes('conventional') ||
+      lower.includes('moderne') ||
+      lower.includes('fonctionnelle') ||
+      lower.includes('الطب الحديث') ||
+      lower.includes('الوظيفي') ||
+      lower.includes('2.')
+    ) {
       type = 'conventional';
-      badge = 'Modern Biochemical';
+      badge = t('chatCard.badgeModern');
       iconName = 'microscope';
       iconColor = '#0D9488';
       badgeBg = '#E0F7FA';
       badgeText = '#00796B';
       cardBorder = '#99F6E4';
       accentBg = '#F0FDFA';
-    } else if (lower.includes('traditional') || lower.includes('tcm') || lower.includes('chinese') || lower.includes('3.')) {
+    } else if (
+      lower.includes('traditional') ||
+      lower.includes('tcm') ||
+      lower.includes('chinese') ||
+      lower.includes('mtc') ||
+      lower.includes('traditionnelle') ||
+      lower.includes('الصيني') ||
+      lower.includes('3.')
+    ) {
       type = 'tcm';
-      badge = 'Holistic Energetics';
+      badge = t('chatCard.badgeTcm');
       iconName = 'compass';
       iconColor = '#D97706';
       badgeBg = '#FEF3C7';
       badgeText = '#B45309';
       cardBorder = '#FDE68A';
       accentBg = '#FFFBEB';
-    } else if (lower.includes('follow-up') || lower.includes('suggestions') || lower.includes('lifestyle') || lower.includes('4.')) {
+    } else if (
+      lower.includes('follow-up') ||
+      lower.includes('suggestions') ||
+      lower.includes('lifestyle') ||
+      lower.includes('actions') ||
+      lower.includes('suivi') ||
+      lower.includes('خطوات') ||
+      lower.includes('توصيات') ||
+      lower.includes('4.')
+    ) {
       type = 'suggestions';
-      badge = 'Actionable Protocol';
+      badge = t('chatCard.badgeSuggestions');
       iconName = 'activity';
       iconColor = '#059669';
       badgeBg = '#D1FAE5';
       badgeText = '#065F46';
       cardBorder = '#A7F3D0';
       accentBg = '#ECFDF5';
-    } else if (lower.includes('questions') || lower.includes('doctor') || lower.includes('5.')) {
+    } else if (
+      lower.includes('questions') ||
+      lower.includes('doctor') ||
+      lower.includes('médecin') ||
+      lower.includes('أسئلة') ||
+      lower.includes('طبيب') ||
+      lower.includes('5.')
+    ) {
       type = 'questions';
-      badge = 'Clinical Dialogue';
+      badge = t('chatCard.badgeQuestions');
       iconName = 'message-circle';
       iconColor = '#7C3AED';
       badgeBg = '#EDE9FE';
       badgeText = '#5B21B6';
       cardBorder = '#DDD6FE';
       accentBg = '#F5F3FF';
-    } else if (lower.includes('when to seek') || lower.includes('seek care') || lower.includes('red flag') || lower.includes('6.')) {
+    } else if (
+      lower.includes('when to seek') ||
+      lower.includes('seek care') ||
+      lower.includes('red flag') ||
+      lower.includes('consulter') ||
+      lower.includes('urgence') ||
+      lower.includes('طوارئ') ||
+      lower.includes('تنبيه') ||
+      lower.includes('6.')
+    ) {
       type = 'warning';
-      badge = 'Urgent Safety';
+      badge = t('chatCard.badgeWarning');
       iconName = 'alert-triangle';
       iconColor = '#DC2626';
       badgeBg = '#FEE2E2';
@@ -394,13 +450,19 @@ function renderFormattedText(text: string) {
 }
 
 function renderInlineBold(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return parts.map((part, index) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      const inner = part.slice(2, -2);
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <Text key={index} style={styles.boldText}>
-          {inner}
+          {part.slice(2, -2)}
+        </Text>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <Text key={index} style={{ fontStyle: 'italic' }}>
+          {part.slice(1, -1)}
         </Text>
       );
     }

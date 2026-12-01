@@ -1,34 +1,61 @@
+import logging
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import List, Union
+from typing import List, Union, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user_id
 from app.models.lab import LabReport, LabResult
+from app.models.user import User
 from app.schemas.lab import (
     LabReportResponse,
     LabResultResponse,
     LabResultUpdate,
+    ManualLabReportCreate,
 )
 from app.services.user_service import (
     check_user_quotas,
     increment_report_usage,
     get_user_consent_status,
+    get_health_profile,
 )
 from app.services.biomarker_service import (
     extract_lab_report_from_file,
     normalize_marker_status,
+    create_manual_lab_extraction,
+    get_functional_bounds,
+    summarize_biomarker_status,
 )
 
+from app.services.storage_service import store_lab_artifact, delete_lab_artifact
+
+logger = logging.getLogger("aurahealth.reports")
 router = APIRouter(prefix="/v1/reports", tags=["Lab Reports & Biomarkers"])
 
-UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "storage", "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".txt", ".csv", ".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _get_user_locale(db: Session, user_id: uuid.UUID) -> str:
+    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    return (user.locale if user else "en") or "en"
+
+
+def _enrich_report_response(report_obj: Any) -> LabReportResponse:
+    """Attach functional optimal ranges from registry onto serialized LabResult objects."""
+    resp = LabReportResponse.model_validate(report_obj)
+    for res in resp.results:
+        fl, fh = get_functional_bounds(res.marker_code)
+        if res.functional_low is None:
+            res.functional_low = fl
+        if res.functional_high is None:
+            res.functional_high = fh
+    return resp
 
 
 @router.post("", response_model=LabReportResponse, status_code=status.HTTP_201_CREATED)
@@ -37,8 +64,7 @@ async def upload_lab_report(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Upload PDF or photo lab report (max 10MB) and run vision biomarker extraction."""
-    # 1. Check health consent
+    """Upload PDF, image, CSV, or text lab report (max configured size) and run biomarker extraction."""
     consents = get_user_consent_status(db, user_id=user_id)
     if not consents.health_data_accepted:
         raise HTTPException(
@@ -46,34 +72,56 @@ async def upload_lab_report(
             detail="Explicit health data consent must be granted before uploading medical reports.",
         )
 
-    # 2. Quota check (Free tier: 1 report/month, Premium: unlimited)
     quotas = check_user_quotas(db, user_id=user_id)
     if not quotas.can_upload_report:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Monthly lab report quota reached (1 report/month on Free tier). Upgrade to Premium for unlimited analyses.",
+            detail=f"Monthly lab report quota reached ({quotas.reports_limit_this_month} report/month on Free tier). Upgrade to Premium for unlimited analyses.",
         )
 
-    # 3. Read and validate file bytes
     content = await file.read()
-    if len(content) > MAX_FILE_SIZE_BYTES:
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+    if len(content) > settings.max_upload_file_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File size exceeds maximum permitted limit of 10 MB.",
+            detail=f"File size exceeds maximum permitted limit of {settings.MAX_UPLOAD_FILE_SIZE_MB} MB.",
         )
 
     filename = file.filename or f"report_{uuid.uuid4()}.pdf"
+    ext = os.path.splitext(filename)[1].lower()
+    if ext and ext not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported file type. Upload PDF, CSV, TXT, PNG, JPG, or WEBP.",
+        )
+
+    profile = get_health_profile(db, user_id=user_id)
+    user_sex = profile.sex if profile else "all"
+    user_locale = _get_user_locale(db, user_id)
+
+    try:
+        extraction_output = extract_lab_report_from_file(
+            content, filename=filename, user_sex=user_sex, locale=user_locale
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        )
+
     file_id = uuid.uuid4()
-    safe_filename = f"{user_id}_{file_id}_{os.path.basename(filename)}"
-    storage_path = os.path.join(UPLOAD_DIR, safe_filename)
+    storage_path = store_lab_artifact(
+        user_id=user_id,
+        file_id=file_id,
+        filename=filename,
+        content=content,
+        content_type=getattr(file, "content_type", None),
+    )
 
-    with open(storage_path, "wb") as f:
-        f.write(content)
-
-    # 4. Run Vision LLM Extraction & Normalization
-    extraction_output = extract_lab_report_from_file(content, filename=filename)
-
-    # 5. Persist LabReport Record
     report = LabReport(
         id=file_id,
         user_id=user_id,
@@ -86,7 +134,6 @@ async def upload_lab_report(
     db.add(report)
     db.commit()
 
-    # 6. Persist Individual Normalized LabResult rows
     for marker in extraction_output.biomarkers:
         computed_status = normalize_marker_status(marker.value, marker.ref_low, marker.ref_high)
         res = LabResult(
@@ -106,14 +153,129 @@ async def upload_lab_report(
     increment_report_usage(db, user_id=user_id)
     db.commit()
 
-    # Reload with results
     stmt = (
         select(LabReport)
         .where(LabReport.id == report.id)
         .options(selectinload(LabReport.results))
     )
     saved_report = db.execute(stmt).scalar_one()
-    return LabReportResponse.model_validate(saved_report)
+    return _enrich_report_response(saved_report)
+
+
+@router.post("/manual", response_model=LabReportResponse, status_code=status.HTTP_201_CREATED)
+def create_manual_report(
+    body: ManualLabReportCreate,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Create and normalize a lab panel directly from manual biomarker entries or pasted text."""
+    consents = get_user_consent_status(db, user_id=user_id)
+    if not consents.health_data_accepted:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Explicit health data consent must be granted before saving lab markers.",
+        )
+
+    quotas = check_user_quotas(db, user_id=user_id)
+    if not quotas.can_upload_report:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Monthly lab report quota reached ({quotas.reports_limit_this_month} report/month on Free tier). Upgrade to Premium for unlimited analyses.",
+        )
+
+    profile = get_health_profile(db, user_id=user_id)
+    user_sex = profile.sex if profile else "all"
+    user_locale = _get_user_locale(db, user_id)
+
+    try:
+        extraction_output = create_manual_lab_extraction(
+            markers=body.markers,
+            raw_text=body.raw_text,
+            user_sex=user_sex,
+            panel_name=body.panel_name or "Manual Lab Entry",
+            locale=user_locale,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        )
+
+    rep_date = body.report_date or datetime.now(timezone.utc).date()
+    report = LabReport(
+        id=uuid.uuid4(),
+        user_id=user_id,
+        file_path=f"manual://{body.panel_name or 'Manual Entry'}",
+        report_date=rep_date,
+        status="completed",
+        raw_extraction=extraction_output.model_dump(),
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(report)
+    db.commit()
+
+    for marker in extraction_output.biomarkers:
+        computed_status = normalize_marker_status(marker.value, marker.ref_low, marker.ref_high)
+        db.add(
+            LabResult(
+                id=uuid.uuid4(),
+                report_id=report.id,
+                marker_code=marker.marker_code,
+                marker_name=marker.marker_name,
+                value=marker.value,
+                unit=marker.unit,
+                ref_low=marker.ref_low,
+                ref_high=marker.ref_high,
+                status=computed_status,
+                user_corrected=False,
+            )
+        )
+    increment_report_usage(db, user_id=user_id)
+    db.commit()
+
+    stmt = (
+        select(LabReport)
+        .where(LabReport.id == report.id)
+        .options(selectinload(LabReport.results))
+    )
+    saved_report = db.execute(stmt).scalar_one()
+    return _enrich_report_response(saved_report)
+
+
+@router.get("/trends")
+def get_biomarker_trends(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Aggregate longitudinal biomarker trajectories strictly from authenticated user's saved lab reports."""
+    stmt = (
+        select(LabReport)
+        .where(LabReport.user_id == user_id)
+        .options(selectinload(LabReport.results))
+        .order_by(LabReport.report_date.asc(), LabReport.created_at.asc())
+    )
+    reports = db.execute(stmt).scalars().all()
+
+    trends: Dict[str, Dict[str, Any]] = {}
+    for rep in reports:
+        date_str = str(rep.report_date or rep.created_at.date())
+        for res in rep.results:
+            if res.value is None:
+                continue
+            code = res.marker_code
+            if code not in trends:
+                fl, fh = get_functional_bounds(code)
+                trends[code] = {
+                    "marker_code": code,
+                    "marker_name": res.marker_name,
+                    "unit": res.unit,
+                    "functional_low": fl,
+                    "functional_high": fh,
+                    "points": [],
+                }
+            trends[code]["points"].append({"date": date_str, "value": float(res.value), "status": res.status})
+
+    return {"markers": list(trends.values())}
 
 
 @router.get("", response_model=List[LabReportResponse])
@@ -121,7 +283,7 @@ def list_my_reports(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """List all analyzed lab reports for authenticated user."""
+    """List all analyzed lab reports belonging to the authenticated user."""
     stmt = (
         select(LabReport)
         .where(LabReport.user_id == user_id)
@@ -129,129 +291,7 @@ def list_my_reports(
         .order_by(LabReport.created_at.desc())
     )
     reports = db.execute(stmt).scalars().all()
-    return [LabReportResponse.model_validate(r) for r in reports]
-
-
-DEMO_REPORTS_STORE = {
-    "demo-report-id": {
-        "id": "demo-report-id",
-        "user_id": "777068de-d292-4647-8061-713fe2ccbef2",
-        "file_path": "/storage/uploads/demo_fatigue_panel.pdf",
-        "report_date": "2026-11-20",
-        "status": "completed",
-        "raw_extraction": {
-            "summary_plain_language": "Your lab panel indicates depleted iron reserves (Ferritin 18.5 ng/mL) and suboptimal Vitamin D (22 ng/mL) with healthy low inflammation.",
-            "modern_perspective": "Depleted ferritin directly impairs tissue oxygenation and thyroid enzyme activity. Optimal functional ferritin levels are generally targeted between 50–90 ng/mL.",
-            "traditional_tcm_perspective": "In TCM, low ferritin signifies Spleen Qi and Blood deficiency. The Spleen is viewed as the manufacturer of Blood; warming, cooked, nutrient-rich foods nourish this vital process.",
-            "suggested_follow_up": [
-                "Discuss iron bisglycinate with Vitamin C with your physician.",
-                "Include organic bone broths, lentils, and dark leafy greens.",
-                "Retest ferritin and iron saturation in 8 to 12 weeks."
-            ],
-            "questions_for_doctor": [
-                "Does my ferritin level explain my fatigue, and should I start iron supplementation?",
-                "What target Vitamin D level should we aim for over the next 3 months?"
-            ]
-        },
-        "results": [
-            {
-                "id": "1",
-                "report_id": "demo-report-id",
-                "marker_code": "FERRITIN",
-                "marker_name": "Ferritin",
-                "value": 18.5,
-                "unit": "ng/mL",
-                "ref_low": 20.0,
-                "ref_high": 200.0,
-                "status": "low",
-                "user_corrected": False
-            },
-            {
-                "id": "2",
-                "report_id": "demo-report-id",
-                "marker_code": "TSH",
-                "marker_name": "Thyroid Stimulating Hormone",
-                "value": 3.85,
-                "unit": "mIU/L",
-                "ref_low": 0.45,
-                "ref_high": 4.5,
-                "status": "normal",
-                "user_corrected": False
-            },
-            {
-                "id": "3",
-                "report_id": "demo-report-id",
-                "marker_code": "VIT_D_25OH",
-                "marker_name": "Vitamin D (25-OH)",
-                "value": 22.0,
-                "unit": "ng/mL",
-                "ref_low": 30.0,
-                "ref_high": 100.0,
-                "status": "low",
-                "user_corrected": False
-            },
-            {
-                "id": "4",
-                "report_id": "demo-report-id",
-                "marker_code": "CRP_HS",
-                "marker_name": "hs-CRP (Inflammation)",
-                "value": 0.8,
-                "unit": "mg/L",
-                "ref_low": 0.0,
-                "ref_high": 3.0,
-                "status": "normal",
-                "user_corrected": False
-            }
-        ],
-        "created_at": datetime.now(timezone.utc)
-    },
-    "demo-lipid-panel": {
-        "id": "demo-lipid-panel",
-        "user_id": "777068de-d292-4647-8061-713fe2ccbef2",
-        "file_path": "/storage/uploads/demo_lipid_panel.pdf",
-        "report_date": "2026-10-14",
-        "status": "completed",
-        "raw_extraction": {
-            "summary_plain_language": "Mild elevation in Total Cholesterol (215 mg/dL) with favorable protective HDL and minimal systemic vascular inflammation.",
-            "modern_perspective": "A lipid panel with normal triglycerides and high-sensitivity CRP indicates favorable metabolic flexibility despite slightly elevated circulating total sterols.",
-            "traditional_tcm_perspective": "In TCM, blood lipid buildup reflects Damp-Phlegm accumulation and sluggish Liver Qi circulation. Acrid foods and cardiovascular walking dispel internal dampness.",
-            "suggested_follow_up": [
-                "Track Apolipoprotein B (ApoB) and fasting insulin for advanced cardiovascular stratification.",
-                "Incorporate soluble oat beta-glucan and extra virgin olive oil."
-            ],
-            "questions_for_doctor": [
-                "Is my ApoB level optimal given my HDL and triglyceride profile?"
-            ]
-        },
-        "results": [
-            {
-                "id": "1",
-                "report_id": "demo-lipid-panel",
-                "marker_code": "CHOL_TOTAL",
-                "marker_name": "Total Cholesterol",
-                "value": 215.0,
-                "unit": "mg/dL",
-                "ref_low": 125.0,
-                "ref_high": 200.0,
-                "status": "high",
-                "user_corrected": False
-            },
-            {
-                "id": "2",
-                "report_id": "demo-lipid-panel",
-                "marker_code": "CHOL_HDL",
-                "marker_name": "HDL (Good Cholesterol)",
-                "value": 58.0,
-                "unit": "mg/dL",
-                "ref_low": 40.0,
-                "ref_high": 90.0,
-                "status": "normal",
-                "user_corrected": False
-            }
-        ],
-        "created_at": datetime.now(timezone.utc)
-    }
-}
+    return [_enrich_report_response(r) for r in reports]
 
 
 @router.get("/{report_id}", response_model=LabReportResponse)
@@ -264,8 +304,6 @@ def get_report_detail(
     if isinstance(report_id, uuid.UUID):
         report_uuid = report_id
     else:
-        if str(report_id) in DEMO_REPORTS_STORE:
-            return LabReportResponse(**DEMO_REPORTS_STORE[str(report_id)])
         try:
             report_uuid = uuid.UUID(str(report_id))
         except ValueError:
@@ -279,7 +317,7 @@ def get_report_detail(
     report = db.execute(stmt).scalar_one_or_none()
     if not report:
         raise HTTPException(status_code=404, detail="Lab report not found.")
-    return LabReportResponse.model_validate(report)
+    return _enrich_report_response(report)
 
 
 @router.patch("/{report_id}/results/{result_id}", response_model=LabResultResponse)
@@ -290,38 +328,22 @@ def correct_lab_result(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Allow user to manually correct an inaccurate or OCR-misextracted biomarker value."""
-    # Handle demo correction
-    if not isinstance(report_id, uuid.UUID) and str(report_id) in DEMO_REPORTS_STORE:
-        demo_report = DEMO_REPORTS_STORE[str(report_id)]
-        for res in demo_report["results"]:
-            if str(res["id"]) == str(result_id):
-                if body.value is not None:
-                    res["value"] = body.value
-                if body.unit is not None:
-                    res["unit"] = body.unit
-                res["status"] = normalize_marker_status(res["value"], res["ref_low"], res["ref_high"])
-                res["user_corrected"] = True
-                return LabResultResponse(**res)
-        raise HTTPException(status_code=404, detail="Biomarker result not found.")
+    """Allow user to manually calibrate a biomarker measurement or reference interval."""
+    report_uuid = report_id if isinstance(report_id, uuid.UUID) else None
+    result_uuid = result_id if isinstance(result_id, uuid.UUID) else None
 
-    if isinstance(report_id, uuid.UUID):
-        report_uuid = report_id
-    else:
+    if report_uuid is None:
         try:
             report_uuid = uuid.UUID(str(report_id))
         except ValueError:
             raise HTTPException(status_code=404, detail="Biomarker result not found.")
 
-    if isinstance(result_id, uuid.UUID):
-        result_uuid = result_id
-    else:
+    if result_uuid is None:
         try:
             result_uuid = uuid.UUID(str(result_id))
         except ValueError:
             raise HTTPException(status_code=404, detail="Biomarker result not found.")
 
-    # Verify report ownership
     stmt = select(LabReport).where(LabReport.id == report_uuid, LabReport.user_id == user_id)
     report = db.execute(stmt).scalar_one_or_none()
     if not report:
@@ -332,7 +354,6 @@ def correct_lab_result(
     if not result:
         raise HTTPException(status_code=404, detail="Biomarker result not found.")
 
-    # Apply updates
     if body.value is not None:
         result.value = body.value
     if body.unit is not None:
@@ -342,13 +363,29 @@ def correct_lab_result(
     if body.ref_high is not None:
         result.ref_high = body.ref_high
 
-    # Re-normalize status and mark corrected
     result.status = normalize_marker_status(result.value, result.ref_low, result.ref_high)
     result.user_corrected = True
+    db.flush()
+
+    all_results = db.execute(
+        select(LabResult).where(LabResult.report_id == report_uuid)
+    ).scalars().all()
+    if isinstance(report.raw_extraction, dict):
+        user_locale = _get_user_locale(db, user_id)
+        updated_raw = dict(report.raw_extraction)
+        updated_raw["summary_plain_language"] = summarize_biomarker_status(
+            list(all_results), locale=user_locale
+        )
+        report.raw_extraction = updated_raw
+        flag_modified(report, "raw_extraction")
 
     db.commit()
     db.refresh(result)
-    return LabResultResponse.model_validate(result)
+    enriched = LabResultResponse.model_validate(result)
+    fl, fh = get_functional_bounds(enriched.marker_code)
+    enriched.functional_low = fl
+    enriched.functional_high = fh
+    return enriched
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_200_OK)
@@ -357,10 +394,7 @@ def delete_lab_report(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Permanently delete a lab report, its extracted biomarkers, and file from storage."""
-    if not isinstance(report_id, uuid.UUID) and str(report_id) in DEMO_REPORTS_STORE:
-        return {"status": "deleted", "id": str(report_id)}
-
+    """Permanently delete a lab report, its extracted biomarkers, and uploaded file."""
     if isinstance(report_id, uuid.UUID):
         report_uuid = report_id
     else:
@@ -374,12 +408,7 @@ def delete_lab_report(
     if not report:
         raise HTTPException(status_code=404, detail="Lab report not found.")
 
-    # Remove file on disk if exists
-    if report.file_path and os.path.exists(report.file_path):
-        try:
-            os.remove(report.file_path)
-        except Exception:
-            pass
+    delete_lab_artifact(report.file_path)
 
     db.delete(report)
     db.commit()

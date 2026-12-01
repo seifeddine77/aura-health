@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr, ConfigDict
 class UserBase(BaseModel):
     email: EmailStr
     locale: str = "en"
+    full_name: Optional[str] = None
 
 
 class UserCreate(UserBase):

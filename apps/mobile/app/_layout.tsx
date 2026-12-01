@@ -2,10 +2,19 @@ import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import '../src/i18n';
+import { useTranslation } from 'react-i18next';
+import { hydrateLanguagePreference } from '../src/i18n';
+import { useAuthStore } from '../src/store/authStore';
 import { Colors } from '../src/theme/colors';
 
 export default function RootLayout() {
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    hydrateLanguagePreference().catch(() => {});
+    useAuthStore.getState().hydrateSession().catch(() => {});
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -14,9 +23,11 @@ export default function RootLayout() {
           headerStyle: {
             backgroundColor: Colors.card,
           },
+          headerShadowVisible: false,
           headerTintColor: Colors.primaryDark,
           headerTitleStyle: {
-            fontWeight: '600',
+            fontWeight: '700',
+            color: '#0F172A',
           },
           contentStyle: {
             backgroundColor: Colors.background,
@@ -24,15 +35,26 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)/onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)/login" options={{ title: 'Sign In' }} />
+        <Stack.Screen name="(auth)/forgot-password" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/reset-password" options={{ headerShown: false }} />
+        <Stack.Screen name="chat/[id]" options={{ title: t('screens.chat') }} />
+        <Stack.Screen name="reports/[id]" options={{ title: t('screens.reportDetail') }} />
+        <Stack.Screen name="tools/organ-clock" options={{ title: t('screens.organClock') }} />
+        <Stack.Screen name="tools/constitution" options={{ title: t('screens.constitution') }} />
+        <Stack.Screen name="tools/checkin" options={{ title: t('screens.checkin') }} />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="legal/privacy" options={{ title: t('screens.privacy') }} />
+        <Stack.Screen name="legal/terms" options={{ title: t('screens.terms') }} />
         <Stack.Screen
           name="emergency"
           options={{
             presentation: 'modal',
-            title: 'Emergency Assistance',
+            title: t('screens.emergency'),
             headerStyle: { backgroundColor: Colors.dangerDark },
             headerTintColor: '#FFFFFF',
+            headerTitleStyle: { color: '#FFFFFF', fontWeight: '700' },
           }}
         />
       </Stack>

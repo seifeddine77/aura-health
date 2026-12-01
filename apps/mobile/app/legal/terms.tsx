@@ -1,24 +1,32 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, SafeAreaView, TouchableOpacity, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
+import { LEGAL_POLICY } from '../../src/config/constants';
+import AuraIcon from '../../src/components/AuraIcon';
 
 export default function TermsOfServiceScreen() {
   const router = useRouter();
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.backBtnText}>← Back</Text>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.75}>
+          <AuraIcon name="arrow-left" size={16} color={Colors.primaryDark} strokeWidth={2.2} />
+          <Text style={styles.backBtnText}>Back</Text>
         </TouchableOpacity>
 
         <Text style={[Typography.h1, styles.title]}>Terms of Service</Text>
-        <Text style={styles.effectiveDate}>Effective Date: November 24, 2026</Text>
+        <Text style={styles.effectiveDate}>
+          Effective Date: {LEGAL_POLICY.EFFECTIVE_DATE} • Policy v{LEGAL_POLICY.POLICY_VERSION}
+        </Text>
 
         <View style={styles.alertBox}>
-          <Text style={styles.alertTitle}>⚠️ Essential Medical Disclaimer</Text>
+          <View style={styles.alertTitleRow}>
+            <AuraIcon name="alert-triangle" size={18} color="#B45309" strokeWidth={2.2} />
+            <Text style={styles.alertTitle}>Essential Medical Disclaimer</Text>
+          </View>
           <Text style={styles.alertText}>
             AuraHealth is an informational and educational wellness assistant. It is NOT a medical device
             under EU MDR (Regulation 2017/745) or FDA regulations. It does NOT diagnose diseases, prescribe medications,
@@ -72,10 +80,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   scroll: {
-    padding: 24,
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'web' ? 24 : 16,
+    paddingBottom: 40,
+    maxWidth: 820,
+    width: '100%',
+    alignSelf: 'center',
   },
   backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 16,
+    alignSelf: 'flex-start',
   },
   backBtnText: {
     color: Colors.primaryDark,
@@ -93,17 +110,24 @@ const styles = StyleSheet.create({
   },
   alertBox: {
     backgroundColor: '#FEF3C7',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 16,
+    padding: 18,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
     borderLeftWidth: 5,
     borderLeftColor: Colors.warning,
   },
+  alertTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
   alertTitle: {
     color: '#92400E',
-    fontWeight: '700',
+    fontWeight: '800',
     fontSize: 15,
-    marginBottom: 6,
   },
   alertText: {
     color: '#78350F',
@@ -112,7 +136,7 @@ const styles = StyleSheet.create({
   },
   section: {
     backgroundColor: Colors.card,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,

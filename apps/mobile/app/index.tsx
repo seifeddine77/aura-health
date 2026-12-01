@@ -5,7 +5,11 @@ import { useAuthStore } from '../src/store/authStore';
 export default function IndexScreen() {
   const { canAccessChat, isAuthenticated } = useAuthStore();
 
-  if (!isAuthenticated || !canAccessChat) {
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  if (!canAccessChat) {
     return <Redirect href="/(auth)/onboarding" />;
   }
 

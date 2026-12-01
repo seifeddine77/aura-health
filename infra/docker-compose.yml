@@ -13,7 +13,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./supabase_rls.sql:/docker-entrypoint-initdb.d/01_rls.sql
+      # Note: Apply infra/supabase_rls.sql on Supabase PostgreSQL after running `alembic upgrade head`
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -50,6 +50,8 @@ services:
       - SYNC_DATABASE_URL=postgresql://postgres:postgrespassword@postgres:5432/aurahealth
       - REDIS_URL=redis://redis:6379/0
       - SUPABASE_JWT_SECRET=dev-supabase-jwt-secret-for-local-testing-purposes-32chars
+      - ENABLE_DEMO_SEED=false
+      - ALLOW_DEMO_AUTH=false
     ports:
       - "8000:8000"
 

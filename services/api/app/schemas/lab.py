@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, date
 from typing import Optional, List, Dict, Any, Literal, Union
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict
 
 
 MarkerStatus = Literal["low", "normal", "high", "unknown"]
@@ -14,6 +14,8 @@ class LabResultBase(BaseModel):
     unit: str = ""
     ref_low: Optional[float] = None
     ref_high: Optional[float] = None
+    functional_low: Optional[float] = None
+    functional_high: Optional[float] = None
     status: MarkerStatus = "normal"
     user_corrected: bool = False
 
@@ -24,6 +26,22 @@ class LabResultUpdate(BaseModel):
     ref_low: Optional[float] = None
     ref_high: Optional[float] = None
     status: Optional[MarkerStatus] = None
+
+
+class ManualMarkerInput(BaseModel):
+    marker_code: Optional[str] = None
+    marker_name: str
+    value: float
+    unit: str = ""
+    ref_low: Optional[float] = None
+    ref_high: Optional[float] = None
+
+
+class ManualLabReportCreate(BaseModel):
+    report_date: Optional[date] = None
+    panel_name: Optional[str] = "Manual Lab Entry"
+    raw_text: Optional[str] = None
+    markers: List[ManualMarkerInput] = Field(default_factory=list)
 
 
 class LabResultResponse(LabResultBase):
@@ -53,13 +71,15 @@ class ExtractedBiomarker(BaseModel):
     unit: str = ""
     ref_low: Optional[float] = None
     ref_high: Optional[float] = None
+    functional_low: Optional[float] = None
+    functional_high: Optional[float] = None
     status: MarkerStatus = "normal"
     explanation: str = ""
 
 
 class LabExtractionOutput(BaseModel):
     report_date: Optional[str] = None
-    patient_name_detected: Optional[str] = None  # for sanitization verification
+    patient_name_detected: Optional[str] = None
     lab_name: Optional[str] = None
     biomarkers: List[ExtractedBiomarker]
     summary_plain_language: str

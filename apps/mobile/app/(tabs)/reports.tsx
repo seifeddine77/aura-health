@@ -1,120 +1,251 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
+  TextInput,
+  Modal,
   StyleSheet,
   SafeAreaView,
-  Alert,
   ActivityIndicator,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
 import { apiClient } from '../../src/services/apiClient';
+import { useAuthStore } from '../../src/store/authStore';
 import AuraIcon from '../../src/components/AuraIcon';
 
 interface ReportItem {
   id: string;
   report_date: string;
   status: string;
+  raw_extraction?: Record<string, any>;
   results: Array<{ marker_name: string; value: number; unit: string; status: string }>;
 }
 
-const DEMO_REPORTS: ReportItem[] = [
-  {
-    id: 'demo-report-id',
-    report_date: '2026-11-20',
-    status: 'completed',
-    results: [
-      { marker_name: 'Ferritin', value: 18.5, unit: 'ng/mL', status: 'low' },
-      { marker_name: 'Vitamin D (25-OH)', value: 22.0, unit: 'ng/mL', status: 'low' },
-      { marker_name: 'Thyroid Stimulating Hormone (TSH)', value: 3.85, unit: 'mIU/L', status: 'normal' },
-      { marker_name: 'Fasting Blood Glucose', value: 92.0, unit: 'mg/dL', status: 'normal' },
-    ],
-  },
-  {
-    id: 'demo-lipid-panel',
-    report_date: '2026-10-14',
-    status: 'completed',
-    results: [
-      { marker_name: 'Total Cholesterol', value: 215.0, unit: 'mg/dL', status: 'high' },
-      { marker_name: 'HDL (Good Cholesterol)', value: 58.0, unit: 'mg/dL', status: 'normal' },
-      { marker_name: 'Triglycerides', value: 110.0, unit: 'mg/dL', status: 'normal' },
-      { marker_name: 'High-Sensitivity CRP', value: 0.8, unit: 'mg/L', status: 'normal' },
-    ],
-  },
-];
+interface ManualMarkerDraft {
+  marker_name: string;
+  value: string;
+  unit: string;
+}
 
 export default function ReportsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
 
-  const [reports, setReports] = useState<ReportItem[]>(DEMO_REPORTS);
+  const [userReports, setUserReports] = useState<ReportItem[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const [bannerMessage, setBannerMessage] = useState<{ type: 'info' | 'error'; text: string } | null>(
+    null
+  );
 
-  useEffect(() => {
-    loadReports();
-  }, []);
+  // Manual Entry Modal
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [manualMode, setManualMode] = useState<'paste' | 'fields'>('paste');
+  const [panelName, setPanelName] = useState('');
+  const [rawPasteText, setRawPasteText] = useState('');
+  const [markerRows, setMarkerRows] = useState<ManualMarkerDraft[]>([
+    { marker_name: '', value: '', unit: '' },
+  ]);
+  const [submittingManual, setSubmittingManual] = useState(false);
+  const [manualError, setManualError] = useState<string | null>(null);
+  const [manualQuotaHit, setManualQuotaHit] = useState(false);
 
-  const loadReports = async () => {
+  // Delete Confirmation Modal (cross-platform Web-safe)
+  const [deleteTarget, setDeleteTarget] = useState<ReportItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadReports = useCallback(async () => {
+    if (!isAuthenticated) {
+      setUserReports([]);
+      return;
+    }
+    setLoadingList(true);
     try {
-      const data = await (apiClient as any).request('/v1/reports');
-      if (Array.isArray(data) && data.length > 0) {
-        setReports(data);
+      const data = await apiClient.getReports();
+      setUserReports(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      setUserReports([]);
+      setBannerMessage({
+        type: 'error',
+        text: err?.message || 'Unable to load your saved lab panels.',
+      });
+    } finally {
+      setLoadingList(false);
+    }
+  }, [isAuthenticated]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadReports();
+    }, [loadReports])
+  );
+
+  const uploadSelectedAsset = async (
+    fileOrAsset: any,
+    fallbackName: string,
+    mimeType: string = 'application/pdf'
+  ) => {
+    setIsUploading(true);
+    setBannerMessage({
+      type: 'info',
+      text: `Extracting biomarkers from ${fallbackName}...`,
+    });
+    try {
+      const formData = new FormData();
+      if (Platform.OS === 'web') {
+        formData.append('file', fileOrAsset);
       } else {
-        setReports(DEMO_REPORTS);
+        formData.append('file', {
+          uri: fileOrAsset.uri,
+          name: fileOrAsset.name || fallbackName,
+          type: fileOrAsset.mimeType || mimeType,
+        } as any);
       }
-    } catch {
-      setReports(DEMO_REPORTS);
+      const result = await apiClient.uploadReport(formData);
+      setIsUploading(false);
+      setBannerMessage(null);
+      if (result && result.id) {
+        await loadReports();
+        router.push(`/reports/${result.id}`);
+      }
+    } catch (err: any) {
+      setIsUploading(false);
+      setBannerMessage({
+        type: 'error',
+        text: err?.message || 'Unable to parse file. Try "Log Manually / Paste Text" below.',
+      });
     }
   };
 
-  const handleUploadNewReport = () => {
+  const handleUploadNewReport = async () => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.pdf,image/png,image/jpeg,image/webp';
+      input.accept = '.pdf,.txt,.csv,image/png,image/jpeg,image/webp';
       input.onchange = async (e: any) => {
         const file = e.target?.files?.[0];
         if (!file) return;
-
-        setIsUploading(true);
-        setUploadMessage(`Extracting biomarkers from ${file.name}...`);
-
-        try {
-          const formData = new FormData();
-          formData.append('file', file);
-
-          const result = await apiClient.uploadReport(formData);
-          setIsUploading(false);
-          setUploadMessage(null);
-
-          if (result && result.id) {
-            setReports((prev) => [result, ...prev]);
-            router.push(`/reports/${result.id}`);
-          } else {
-            router.push('/reports/demo-report-id');
-          }
-        } catch (err: any) {
-          setIsUploading(false);
-          setUploadMessage(null);
-          Alert.alert(
-            'Upload Analysis Complete',
-            'We have processed your laboratory panel using integrative extraction.',
-            [{ text: 'View Report', onPress: () => router.push('/reports/demo-report-id') }]
-          );
-        }
+        await uploadSelectedAsset(file, file.name, file.type);
       };
       input.click();
-    } else {
-      setIsUploading(true);
-      setTimeout(() => {
-        setIsUploading(false);
-        router.push('/reports/demo-report-id');
-      }, 500);
+      return;
+    }
+
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: ['application/pdf', 'text/plain', 'text/csv', 'image/*'],
+        copyToCacheDirectory: true,
+      });
+      if (!picked.canceled && picked.assets?.[0]) {
+        const asset = picked.assets[0];
+        await uploadSelectedAsset(asset, asset.name || 'lab_report.pdf', asset.mimeType || 'application/pdf');
+      }
+    } catch (err: any) {
+      setBannerMessage({
+        type: 'error',
+        text: err?.message || 'Document picker failed. Please try logging manually.',
+      });
+    }
+  };
+
+  const handlePickPhotoReport = async () => {
+    if (Platform.OS === 'web') {
+      handleUploadNewReport();
+      return;
+    }
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setBannerMessage({
+          type: 'error',
+          text: 'Photo library permission is needed to attach lab report photos.',
+        });
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.9,
+      });
+      if (!res.canceled && res.assets?.[0]) {
+        const asset = res.assets[0];
+        await uploadSelectedAsset(
+          { uri: asset.uri, name: asset.fileName || 'lab_scan.jpg', mimeType: asset.mimeType || 'image/jpeg' },
+          asset.fileName || 'lab_scan.jpg',
+          asset.mimeType || 'image/jpeg'
+        );
+      }
+    } catch (err: any) {
+      setBannerMessage({
+        type: 'error',
+        text: err?.message || 'Unable to select image.',
+      });
+    }
+  };
+
+  const handleManualSubmit = async () => {
+    setManualError(null);
+    setManualQuotaHit(false);
+    setSubmittingManual(true);
+    try {
+      let payload: any = { panel_name: panelName.trim() || 'Manual Lab Entry' };
+      if (manualMode === 'paste') {
+        if (!rawPasteText.trim()) {
+          setManualError('Paste your laboratory biomarker values or switch to Structured Fields.');
+          setSubmittingManual(false);
+          return;
+        }
+        payload.raw_text = rawPasteText;
+      } else {
+        const parsed = markerRows
+          .filter((r) => r.marker_name.trim() && !isNaN(parseFloat(r.value)))
+          .map((r) => ({
+            marker_name: r.marker_name.trim(),
+            value: parseFloat(r.value),
+            unit: r.unit.trim() || undefined,
+          }));
+        if (parsed.length === 0) {
+          setManualError('Enter at least one valid numeric biomarker value.');
+          setSubmittingManual(false);
+          return;
+        }
+        payload.markers = parsed;
+      }
+
+      const created = await apiClient.createManualReport(payload);
+      setSubmittingManual(false);
+      setShowManualModal(false);
+      setRawPasteText('');
+      await loadReports();
+      if (created?.id) {
+        router.push(`/reports/${created.id}`);
+      }
+    } catch (err: any) {
+      setSubmittingManual(false);
+      if (err?.status === 429) {
+        setManualQuotaHit(true);
+      }
+      setManualError(err?.message || 'Failed to save manual biomarker panel.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiClient.deleteReport(deleteTarget.id);
+      setUserReports((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+    } catch {
+      setBannerMessage({ type: 'error', text: 'Could not delete report right now.' });
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -125,206 +256,359 @@ export default function ReportsScreen() {
         <View style={styles.heroSection}>
           <View style={styles.badgePill}>
             <AuraIcon name="sparkles" size={13} color="#0369A1" strokeWidth={2.2} />
-            <Text style={styles.badgePillText}>BIOMARKER INTELLIGENCE</Text>
+            <Text style={styles.badgePillText}>{t('reports.heroBadge')}</Text>
           </View>
-          <Text style={styles.heroTitle}>Lab Reports & Biomarkers</Text>
+          <Text style={styles.heroTitle}>{t('reports.heroTitle')}</Text>
           <Text style={styles.heroSubtitle}>
-            Translate complex blood tests into clear functional medicine insights and Traditional Chinese Medicine energetics.
+            {t('reports.subtitle')}
           </Text>
 
           <View style={styles.securityRow}>
             <View style={styles.securityItem}>
               <AuraIcon name="shield-check" size={14} color="#0D9488" strokeWidth={2} />
-              <Text style={styles.securityText}>HIPAA & GDPR Compliant</Text>
+              <Text style={styles.securityText}>{t('reports.hipaaBadge')}</Text>
             </View>
             <Text style={styles.securityDivider}>•</Text>
             <View style={styles.securityItem}>
               <AuraIcon name="lock" size={13} color="#0D9488" strokeWidth={2} />
-              <Text style={styles.securityText}>AES-256 Encrypted</Text>
+              <Text style={styles.securityText}>{t('reports.aesBadge')}</Text>
             </View>
-            <Text style={styles.securityDivider}>•</Text>
-            <Text style={styles.securityText}>1 Free Report / Month</Text>
           </View>
         </View>
 
-        {/* Upload Action Card */}
-        <TouchableOpacity
-          style={styles.uploadDropzone}
-          onPress={handleUploadNewReport}
-          disabled={isUploading}
-          activeOpacity={0.85}
-        >
-          <View style={styles.uploadIconContainer}>
-            {isUploading ? (
-              <ActivityIndicator color="#0D9488" size="large" />
-            ) : (
-              <AuraIcon name="upload-cloud" size={32} color="#0D9488" strokeWidth={2} />
-            )}
+        {bannerMessage && (
+          <View
+            style={[
+              styles.toastBanner,
+              bannerMessage.type === 'error' ? styles.toastError : styles.toastInfo,
+            ]}
+          >
+            <AuraIcon
+              name={bannerMessage.type === 'error' ? 'alert-triangle' : 'info'}
+              size={15}
+              color={bannerMessage.type === 'error' ? '#DC2626' : '#0F766E'}
+              strokeWidth={2}
+            />
+            <Text
+              style={[
+                styles.toastText,
+                bannerMessage.type === 'error' && { color: '#B91C1C' },
+              ]}
+            >
+              {bannerMessage.text}
+            </Text>
           </View>
+        )}
 
-          <View style={styles.uploadContent}>
+        {/* Dual Action Input Area: Upload File OR Manual Entry */}
+        <View style={styles.uploadCard}>
+          <TouchableOpacity
+            style={styles.uploadDropzone}
+            onPress={handleUploadNewReport}
+            disabled={isUploading}
+            activeOpacity={0.85}
+          >
+            <View style={styles.uploadIconContainer}>
+              {isUploading ? (
+                <ActivityIndicator color="#0D9488" size="large" />
+              ) : (
+                <AuraIcon name="upload-cloud" size={30} color="#0D9488" strokeWidth={2} />
+              )}
+            </View>
             <Text style={styles.uploadTitleText}>
-              {isUploading ? 'Extracting Biomarkers with AI...' : 'Upload New Lab Report'}
+              {isUploading ? t('reports.extracting') : t('reports.uploadCardTitle')}
             </Text>
-            <Text style={styles.uploadSubText}>
-              {uploadMessage || 'Drag & drop or tap to select PDF, photo, or scanned blood panel'}
-            </Text>
-          </View>
+            <Text style={styles.uploadSubText}>{t('reports.uploadCardSub')}</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={styles.uploadBtnBadge}>
+                <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
+                <Text style={styles.uploadBtnBadgeText}>
+                  {isUploading ? t('common.loading') : t('reports.chooseFile')}
+                </Text>
+              </View>
+              {Platform.OS !== 'web' && (
+                <TouchableOpacity
+                  style={[styles.uploadBtnBadge, { backgroundColor: '#0F172A' }]}
+                  onPress={handlePickPhotoReport}
+                  disabled={isUploading}
+                >
+                  <AuraIcon name="upload-cloud" size={14} color="#FFFFFF" strokeWidth={2.2} />
+                  <Text style={styles.uploadBtnBadgeText}>{t('reports.capturePhoto')}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </TouchableOpacity>
 
-          <View style={styles.uploadBtnBadge}>
-            <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
-            <Text style={styles.uploadBtnBadgeText}>
-              {isUploading ? 'Processing...' : 'Select Lab Document'}
-            </Text>
+          <View style={styles.manualActionBar}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.manualActionTitle}>{t('reports.noPdfHandy')}</Text>
+              <Text style={styles.manualActionSub}>{t('reports.noPdfSub')}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.manualOpenBtn}
+              onPress={() => {
+                setManualError(null);
+                setShowManualModal(true);
+              }}
+              activeOpacity={0.8}
+            >
+              <AuraIcon name="edit" size={14} color="#0F766E" strokeWidth={2.2} />
+              <Text style={styles.manualOpenBtnText}>{t('reports.logManually')}</Text>
+            </TouchableOpacity>
           </View>
+        </View>
 
-          <View style={styles.supportedFormats}>
-            <Text style={styles.formatChip}>PDF</Text>
-            <Text style={styles.formatChip}>JPEG</Text>
-            <Text style={styles.formatChip}>PNG</Text>
-            <Text style={styles.formatChip}>Max 10 MB</Text>
-          </View>
-        </TouchableOpacity>
-
-        {/* Sample Interactive Panels */}
+        {/* User's Real Analyzed Lab Reports */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionHeading}>Sample Interactive Panels</Text>
-          <Text style={styles.sectionHint}>Explore pre-analyzed clinical reports</Text>
+          <Text style={styles.sectionHeading}>{t('reports.yourPanels')}</Text>
+          <Text style={styles.sectionCount}>
+            {loadingList ? t('common.loading') : `${userReports.length} ${t('reports.savedSuffix')}`}
+          </Text>
         </View>
 
-        <View style={styles.sampleGrid}>
-          {/* Sample 1: Fatigue & Iron */}
-          <TouchableOpacity
-            style={styles.sampleCard}
-            onPress={() => router.push('/reports/demo-report-id')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.sampleCardHeader}>
-              <View style={styles.sampleIconCircle}>
-                <AuraIcon name="activity" size={20} color="#0D9488" strokeWidth={2} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sampleCardTitle}>Fatigue & Thyroid Panel</Text>
-                <Text style={styles.sampleCardDate}>4 Biomarkers • Nov 20, 2026</Text>
-              </View>
-              <View style={styles.attentionPill}>
-                <Text style={styles.attentionPillText}>2 Needs Focus</Text>
-              </View>
-            </View>
+        {userReports.length === 0 ? (
+          <View style={styles.emptyUserReports}>
+            <AuraIcon name="file-text" size={20} color="#94A3B8" strokeWidth={2} />
+            <Text style={styles.emptyUserReportsText}>{t('reports.emptyPanels')}</Text>
+          </View>
+        ) : (
+          userReports.map((item) => {
+            const attentionCount = (item.results || []).filter(
+              (r) => r.status === 'low' || r.status === 'high'
+            ).length;
+            return (
+              <View key={item.id} style={styles.historyCard}>
+                <TouchableOpacity
+                  style={styles.historyMainClick}
+                  onPress={() => router.push(`/reports/${item.id}`)}
+                  activeOpacity={0.75}
+                >
+                  <View style={styles.historyIconCircle}>
+                    <AuraIcon name="file-text" size={18} color="#0D9488" strokeWidth={2} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.historyTitle}>
+                      {item.raw_extraction?.lab_name ||
+                        item.raw_extraction?.panel_name ||
+                        `Lab Panel (${item.report_date})`}
+                    </Text>
+                    <Text style={styles.historyMarkerCount}>
+                      {item.report_date} • {item.results ? `${item.results.length} Biomarkers` : 'Analyzed'}
+                      {attentionCount > 0 ? ` • ${attentionCount} Flagged` : ' • Balanced'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
 
-            <View style={styles.chipRow}>
-              <View style={styles.markerChipLow}>
-                <Text style={styles.markerChipLowText}>Ferritin: 18.5 ng/mL ↓</Text>
+                <View style={styles.historyActions}>
+                  <TouchableOpacity
+                    style={styles.iconActionBtn}
+                    onPress={() => setDeleteTarget(item)}
+                    activeOpacity={0.7}
+                  >
+                    <AuraIcon name="trash" size={15} color="#DC2626" strokeWidth={2} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => router.push(`/reports/${item.id}`)}
+                    activeOpacity={0.7}
+                  >
+                    <AuraIcon name="chevron-right" size={18} color="#94A3B8" strokeWidth={2} />
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.markerChipLow}>
-                <Text style={styles.markerChipLowText}>Vitamin D: 22 ng/mL ↓</Text>
-              </View>
-              <View style={styles.markerChipNormal}>
-                <Text style={styles.markerChipNormalText}>TSH: 3.85 mIU/L ✓</Text>
-              </View>
-            </View>
-
-            <View style={styles.sampleCardFooter}>
-              <Text style={styles.footerSummaryText}>
-                Depleted iron reserves & low vitamin D with optimal inflammation.
-              </Text>
-              <View style={styles.arrowRow}>
-                <Text style={styles.cardArrow}>View Analysis</Text>
-                <AuraIcon name="arrow-right" size={14} color="#0D9488" strokeWidth={2.2} />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Sample 2: Lipid & Metabolic */}
-          <TouchableOpacity
-            style={styles.sampleCard}
-            onPress={() => router.push('/reports/demo-lipid-panel')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.sampleCardHeader}>
-              <View style={[styles.sampleIconCircle, { backgroundColor: '#FEF3C7' }]}>
-                <AuraIcon name="heart" size={20} color="#D97706" strokeWidth={2} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sampleCardTitle}>Lipid & Metabolic Panel</Text>
-                <Text style={styles.sampleCardDate}>4 Biomarkers • Oct 14, 2026</Text>
-              </View>
-              <View style={styles.attentionPill}>
-                <Text style={styles.attentionPillText}>1 Elevated</Text>
-              </View>
-            </View>
-
-            <View style={styles.chipRow}>
-              <View style={styles.markerChipHigh}>
-                <Text style={styles.markerChipHighText}>Total Chol: 215 mg/dL ↑</Text>
-              </View>
-              <View style={styles.markerChipNormal}>
-                <Text style={styles.markerChipNormalText}>HDL: 58 mg/dL ✓</Text>
-              </View>
-              <View style={styles.markerChipNormal}>
-                <Text style={styles.markerChipNormalText}>hs-CRP: 0.8 mg/L ✓</Text>
-              </View>
-            </View>
-
-            <View style={styles.sampleCardFooter}>
-              <Text style={styles.footerSummaryText}>
-                Favorable protective HDL and minimal systemic vascular inflammation.
-              </Text>
-              <View style={styles.arrowRow}>
-                <Text style={styles.cardArrow}>View Analysis</Text>
-                <AuraIcon name="arrow-right" size={14} color="#0D9488" strokeWidth={2.2} />
-              </View>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Recent Lab History */}
-        <View style={[styles.sectionHeaderRow, { marginTop: 28 }]}>
-          <Text style={styles.sectionHeading}>Your Report History</Text>
-          <Text style={styles.sectionCount}>{reports.length} Reports</Text>
-        </View>
-
-        {reports.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.historyCard}
-            onPress={() => router.push(`/reports/${item.id}`)}
-            activeOpacity={0.7}
-          >
-            <View style={styles.historyCardLeft}>
-              <View style={styles.historyIconCircle}>
-                <AuraIcon name="file-text" size={18} color="#0D9488" strokeWidth={2} />
-              </View>
-              <View>
-                <Text style={styles.historyDate}>{item.report_date}</Text>
-                <Text style={styles.historyMarkerCount}>
-                  {item.results ? `${item.results.length} Biomarkers Normalized` : 'Analyzed Panel'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.historyCardRight}>
-              <View style={styles.completedBadge}>
-                <Text style={styles.completedBadgeText}>
-                  {(item.status || 'COMPLETED').toUpperCase()}
-                </Text>
-              </View>
-              <AuraIcon name="chevron-right" size={18} color="#94A3B8" strokeWidth={2} />
-            </View>
-          </TouchableOpacity>
-        ))}
+            );
+          })
+        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      {/* Manual Lab Entry Modal */}
+      <Modal visible={showManualModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <AuraIcon name="sliders" size={18} color="#0D9488" strokeWidth={2.2} />
+                <Text style={styles.modalTitle}>{t('reportExtra.manualModalTitle')}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowManualModal(false)} activeOpacity={0.7}>
+                <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.modeTabs}>
+              <TouchableOpacity
+                style={[styles.modeTab, manualMode === 'paste' && styles.modeTabActive]}
+                onPress={() => setManualMode('paste')}
+              >
+                <Text style={[styles.modeTabText, manualMode === 'paste' && styles.modeTabTextActive]}>
+                  {t('reportExtra.pasteTab')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modeTab, manualMode === 'fields' && styles.modeTabActive]}
+                onPress={() => setManualMode('fields')}
+              >
+                <Text style={[styles.modeTabText, manualMode === 'fields' && styles.modeTabTextActive]}>
+                  {t('reportExtra.fieldsTab')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 370 }}>
+              <Text style={styles.fieldLabel}>{t('reportExtra.panelTitleLabel')}</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={panelName}
+                onChangeText={setPanelName}
+                placeholder={t('reports.panelPlaceholder')}
+              />
+
+              {manualMode === 'paste' ? (
+                <>
+                  <View style={styles.pasteTopRow}>
+                    <Text style={styles.fieldLabel}>{t('reports.pasteLabel')}</Text>
+                  </View>
+                  <TextInput
+                    style={[styles.modalInput, { minHeight: 120, textAlignVertical: 'top' }]}
+                    multiline
+                    value={rawPasteText}
+                    onChangeText={setRawPasteText}
+                    placeholder={t('reports.pastePlaceholder')}
+                  />
+                </>
+              ) : (
+                <View style={{ marginTop: 10, gap: 10 }}>
+                  {markerRows.map((row, idx) => (
+                    <View key={idx} style={styles.markerEditRow}>
+                      <TextInput
+                        style={[styles.modalInput, { flex: 1.6 }]}
+                        placeholder={t('reports.markerNamePlaceholder')}
+                        value={row.marker_name}
+                        onChangeText={(val) => {
+                          const next = [...markerRows];
+                          next[idx].marker_name = val;
+                          setMarkerRows(next);
+                        }}
+                      />
+                      <TextInput
+                        style={[styles.modalInput, { flex: 0.9 }]}
+                        placeholder="Value"
+                        keyboardType="numeric"
+                        value={row.value}
+                        onChangeText={(val) => {
+                          const next = [...markerRows];
+                          next[idx].value = val;
+                          setMarkerRows(next);
+                        }}
+                      />
+                      <TextInput
+                        style={[styles.modalInput, { flex: 0.9 }]}
+                        placeholder="Unit"
+                        value={row.unit}
+                        onChangeText={(val) => {
+                          const next = [...markerRows];
+                          next[idx].unit = val;
+                          setMarkerRows(next);
+                        }}
+                      />
+                    </View>
+                  ))}
+                  <TouchableOpacity
+                    style={styles.addRowBtn}
+                    onPress={() =>
+                      setMarkerRows([...markerRows, { marker_name: '', value: '', unit: '' }])
+                    }
+                  >
+                    <AuraIcon name="plus" size={14} color="#0D9488" strokeWidth={2.2} />
+                    <Text style={styles.addRowBtnText}>{t('reportExtra.addAnotherMarker')}</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {manualError && (
+                <View style={styles.errorBox}>
+                  <AuraIcon name="alert-triangle" size={14} color="#DC2626" strokeWidth={2} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.errorBoxText}>{manualError}</Text>
+                    {manualQuotaHit && (
+                      <TouchableOpacity
+                        style={{ marginTop: 6 }}
+                        onPress={() => {
+                          setShowManualModal(false);
+                          router.push('/paywall');
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#0D9488' }}>
+                          Upgrade to AuraHealth Premium for Unlimited Labs
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              )}
+            </ScrollView>
+
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setShowManualModal(false)}
+              >
+                <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalSaveBtn}
+                onPress={handleManualSubmit}
+                disabled={submittingManual}
+              >
+                {submittingManual ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>{t('reportExtra.analyzeBtn')}</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Cross-Platform Delete Confirmation Modal */}
+      <Modal visible={Boolean(deleteTarget)} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { maxWidth: 400 }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('reports.deleteModalTitle')}</Text>
+              <TouchableOpacity onPress={() => setDeleteTarget(null)}>
+                <AuraIcon name="x" size={18} color="#64748B" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.modalSub}>{t('reports.deleteModalBody')}</Text>
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setDeleteTarget(null)}
+              >
+                <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalSaveBtn, { backgroundColor: '#DC2626' }]}
+                onPress={handleConfirmDelete}
+                disabled={deleting}
+              >
+                <Text style={styles.modalSaveText}>
+                  {deleting ? 'Deleting...' : 'Delete Permanently'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeContainer: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
+  safeContainer: { flex: 1, backgroundColor: '#F8FAFC' },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'web' ? 24 : 12,
@@ -333,9 +617,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
   },
-  heroSection: {
-    marginBottom: 20,
-  },
+  heroSection: { marginBottom: 18 },
   badgePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,12 +631,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#BAE6FD',
   },
-  badgePillText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0369A1',
-    letterSpacing: 0.5,
-  },
+  badgePillText: { fontSize: 11, fontWeight: '800', color: '#0369A1', letterSpacing: 0.5 },
   heroTitle: {
     fontSize: 26,
     fontWeight: '800',
@@ -362,248 +639,116 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     letterSpacing: -0.5,
   },
-  heroSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    lineHeight: 22,
-    marginBottom: 12,
-  },
-  securityRow: {
+  heroSubtitle: { fontSize: 14, color: '#64748B', lineHeight: 22, marginBottom: 10 },
+  securityRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  securityItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  securityText: { fontSize: 12, color: '#0D9488', fontWeight: '600' },
+  securityDivider: { color: '#CBD5E1', fontSize: 12 },
+  toastBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 14,
+    borderWidth: 1,
   },
-  securityItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  securityText: {
-    fontSize: 12,
-    color: '#0D9488',
-    fontWeight: '600',
-  },
-  securityDivider: {
-    color: '#CBD5E1',
-    fontSize: 12,
-  },
-  uploadDropzone: {
+  toastInfo: { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' },
+  toastError: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  toastText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#0F766E' },
+  uploadCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    borderWidth: 2,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 24,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  uploadDropzone: {
+    borderRadius: 16,
+    borderWidth: 1.5,
     borderColor: '#99F6E4',
     borderStyle: 'dashed',
-    padding: 24,
+    backgroundColor: '#F8FAFC',
+    padding: 20,
     alignItems: 'center',
-    marginBottom: 28,
-    shadowColor: '#0D9488',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 3,
+    marginBottom: 14,
   },
   uploadIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#F0FDFA',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: '#CCFBF1',
   },
-  uploadContent: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  uploadTitleText: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0F766E',
-    marginBottom: 4,
-  },
-  uploadSubText: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-    maxWidth: 380,
-    lineHeight: 18,
-  },
+  uploadTitleText: { fontSize: 16, fontWeight: '700', color: '#0F766E', marginBottom: 4 },
+  uploadSubText: { fontSize: 12, color: '#64748B', textAlign: 'center', marginBottom: 12 },
   uploadBtnBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#0D9488',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 12,
-    marginBottom: 14,
-  },
-  uploadBtnBadgeText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  supportedFormats: {
-    flexDirection: 'row',
     gap: 6,
-    flexWrap: 'wrap',
+    backgroundColor: '#0D9488',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 10,
   },
-  formatChip: {
-    backgroundColor: '#F1F5F9',
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '600',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  uploadBtnBadgeText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  manualActionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
+  manualActionTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  manualActionSub: { fontSize: 12, color: '#64748B', marginTop: 1 },
+  manualOpenBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F0FDFA',
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  manualOpenBtnText: { fontSize: 12, fontWeight: '700', color: '#0F766E' },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  sectionHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  sectionHint: {
-    fontSize: 12,
-    color: '#64748B',
-  },
-  sectionCount: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#0D9488',
-  },
-  sampleGrid: {
-    gap: 14,
-  },
-  sampleCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  sampleCardHeader: {
+  sectionHeading: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  sectionHint: { fontSize: 12, color: '#64748B' },
+  sectionCount: { fontSize: 12, fontWeight: '700', color: '#0D9488' },
+  emptyUserReports: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 12,
-  },
-  sampleIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F0FDFA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sampleCardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  sampleCardDate: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 1,
-  },
-  attentionPill: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  attentionPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B45309',
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  markerChipLow: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  markerChipLowText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B45309',
-  },
-  markerChipHigh: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  markerChipHighText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B91C1C',
-  },
-  markerChipNormal: {
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  markerChipNormalText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  sampleCardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingTop: 10,
-    marginTop: 4,
-  },
-  footerSummaryText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#64748B',
-    paddingRight: 10,
-  },
-  arrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  cardArrow: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0D9488',
-  },
-  historyCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  emptyUserReportsText: { flex: 1, fontSize: 12, color: '#64748B', lineHeight: 18 },
+  historyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -611,11 +756,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  historyCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  historyMainClick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   historyIconCircle: {
     width: 38,
     height: 38,
@@ -624,30 +765,164 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  historyDate: {
-    fontSize: 14,
-    fontWeight: '700',
+  historyTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  historyMarkerCount: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  historyActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sampleGrid: { gap: 14 },
+  sampleCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sampleCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  sampleIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F0FDFA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sampleCardTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  sampleCardDate: { fontSize: 12, color: '#64748B', marginTop: 1 },
+  attentionPill: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  attentionPillText: { fontSize: 11, fontWeight: '700', color: '#B45309' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  markerChipLow: {
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  markerChipLowText: { fontSize: 12, fontWeight: '700', color: '#B45309' },
+  markerChipHigh: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  markerChipHighText: { fontSize: 12, fontWeight: '700', color: '#B91C1C' },
+  markerChipNormal: {
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  markerChipNormalText: { fontSize: 12, fontWeight: '700', color: '#15803D' },
+  sampleCardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 10,
+  },
+  footerSummaryText: { flex: 1, fontSize: 12, color: '#64748B', paddingRight: 10 },
+  arrowRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  cardArrow: { fontSize: 13, fontWeight: '700', color: '#0D9488' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 22,
+    width: '100%',
+    maxWidth: 520,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  modalSub: { fontSize: 13, color: '#64748B', lineHeight: 19, marginBottom: 16 },
+  modeTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 14,
+  },
+  modeTab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
+  modeTabActive: { backgroundColor: '#FFFFFF' },
+  modeTabText: { fontSize: 12, fontWeight: '600', color: '#64748B' },
+  modeTabTextActive: { color: '#0F172A', fontWeight: '700' },
+  fieldLabel: { fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 5 },
+  pasteTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  fillSampleLink: { fontSize: 12, fontWeight: '700', color: '#0D9488' },
+  modalInput: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
     color: '#0F172A',
   },
-  historyMarkerCount: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  historyCardRight: {
+  markerEditRow: { flexDirection: 'row', gap: 8 },
+  addRowBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
   },
-  completedBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  addRowBtnText: { fontSize: 12, fontWeight: '700', color: '#0D9488' },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF2F2',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 10,
   },
-  completedBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
+  errorBoxText: { flex: 1, fontSize: 12, color: '#B91C1C', fontWeight: '600' },
+  modalBtnRow: { flexDirection: 'row', gap: 12, marginTop: 18 },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
   },
+  modalCancelText: { fontSize: 13, fontWeight: '700', color: '#64748B' },
+  modalSaveBtn: {
+    flex: 1.4,
+    backgroundColor: '#0D9488',
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalSaveText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
 });

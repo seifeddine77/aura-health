@@ -1,13 +1,5 @@
-import { Platform } from 'react-native';
-
-// Use local host for web/iOS, or 10.0.2.2 for Android emulator
-const DEFAULT_API_BASE_URL = Platform.select({
-  android: 'http://10.0.2.2:8000',
-  default: 'http://127.0.0.1:8000',
-});
-
-export const DEFAULT_DEV_TOKEN =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3NzcwNjhkZS1kMjkyLTQ2NDctODA2MS03MTNmZTJjY2JlZjIiLCJlbWFpbCI6ImRlbW9AYXVyYWhlYWx0aC5haSIsInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYXVkIjoiYXV0aGVudGljYXRlZCIsImlhdCI6MTc5NTcyMDMwOCwiZXhwIjoxNzk4MzEyMzA4fQ.PzxW6MieaZcXfbAexl8BM-BPcW3p8xa0LSSiGITP3h4';
+import { ENV } from '../config/env';
+import { LEGAL_POLICY } from '../config/constants';
 
 export interface ApiError {
   message: string;
@@ -16,9 +8,9 @@ export interface ApiError {
 
 class ApiClient {
   public baseUrl: string;
-  public token: string | null = DEFAULT_DEV_TOKEN;
+  public token: string | null = null;
 
-  constructor(baseUrl: string = DEFAULT_API_BASE_URL) {
+  constructor(baseUrl: string = ENV.API_BASE_URL) {
     this.baseUrl = baseUrl;
   }
 
@@ -26,7 +18,7 @@ class ApiClient {
     this.token = token;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  public async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -45,27 +37,110 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        let errorDetail = 'Request failed';
+        let errorDetail = `Request failed (${response.status})`;
         try {
           const errData = await response.json();
-          errorDetail = errData.detail || errorDetail;
-        } catch {}
+          if (typeof errData?.detail === 'string') {
+            errorDetail = errData.detail;
+          } else if (Array.isArray(errData?.detail) && errData.detail[0]?.msg) {
+            errorDetail = errData.detail[0].msg;
+          }
+        } catch (parseErr) {
+          if (__DEV__) {
+            console.warn(`Non-JSON error body from ${endpoint}`, parseErr);
+          }
+        }
         throw { message: errorDetail, status: response.status } as ApiError;
       }
 
+      if (response.status === 204) {
+        return {} as T;
+      }
       return (await response.json()) as T;
     } catch (error: any) {
-      if (error.status) throw error;
+      if (error.status !== undefined) throw error;
       throw { message: error.message || 'Network connection failed', status: 0 } as ApiError;
     }
   }
 
-  // Auth & Consents
+  // Authentication Endpoints
+  async register(email: string, password: string, fullName?: string, locale: string = 'en') {
+    return this.request<any>('/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, full_name: fullName, locale }),
+    });
+  }
+
+  async login(email: string, password: string) {
+    return this.request<any>('/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  async socialLogin(provider: 'google' | 'apple', email: string, fullName?: string, locale: string = 'en') {
+    return this.request<any>('/v1/auth/social', {
+      method: 'POST',
+      body: JSON.stringify({ provider, email, full_name: fullName, locale }),
+    });
+  }
+
+  async getDemoToken() {
+    return this.request<any>('/v1/auth/dev-token', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: ENV.DEMO_EMAIL,
+        user_id: ENV.DEMO_USER_ID,
+      }),
+    });
+  }
+
   async syncUser(email: string, locale: string = 'en') {
     return this.request<any>('/v1/auth/sync', {
       method: 'POST',
       body: JSON.stringify({ email, locale }),
     });
+  }
+
+  async updateAccount(payload: { locale?: 'en' | 'fr' | 'ar'; full_name?: string }) {
+    return this.request<any>('/v1/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async forgotPassword(email: string) {
+    return this.request<{ status: string; email_dispatched: boolean; message: string }>(
+      '/v1/auth/forgot-password',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }
+    );
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    return this.request<{ status: string; message: string }>('/v1/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password: newPassword }),
+    });
+  }
+
+  async changePassword(currentPassword: string, newPassword: string) {
+    return this.request<{ status: string; message: string }>('/v1/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    });
+  }
+
+  async createStripeCheckoutSession(plan: 'yearly' | 'monthly') {
+    return this.request<{ checkout_url: string; session_id: string }>(
+      '/v1/billing/checkout-session',
+      {
+        method: 'POST',
+        body: JSON.stringify({ plan }),
+      }
+    );
   }
 
   async getConsentStatus() {
@@ -77,7 +152,10 @@ class ApiClient {
     }>('/v1/consents');
   }
 
-  async recordConsent(type: 'disclaimer' | 'health_data' | 'tos', version: string = '1.0') {
+  async recordConsent(
+    type: 'disclaimer' | 'health_data' | 'tos',
+    version: string = LEGAL_POLICY.POLICY_VERSION
+  ) {
     return this.request<any>('/v1/consents', {
       method: 'POST',
       body: JSON.stringify({ type, version }),
@@ -103,9 +181,51 @@ class ApiClient {
     });
   }
 
-  // Quotas & GDPR
+  // Daily Check-Ins
+  async getCheckins() {
+    return this.request<any>('/v1/checkins');
+  }
+
+  async saveCheckin(payload: {
+    checkin_date?: string;
+    energy_score: number;
+    sleep_score: number;
+    digestion_score: number;
+    stress_score: number;
+    symptoms: string[];
+    notes?: string;
+  }) {
+    return this.request<any>('/v1/checkins', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // Chat Conversations
+  async getConversations() {
+    return this.request<any[]>('/v1/chat/conversations');
+  }
+
+  async getConversationDetail(convId: string) {
+    return this.request<any>(`/v1/chat/conversations/${convId}`);
+  }
+
+  async deleteConversation(convId: string) {
+    return this.request<any>(`/v1/chat/conversations/${convId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Quotas, Subscription & GDPR
   async getQuotas() {
     return this.request<any>('/v1/me/quotas');
+  }
+
+  async upgradeDemo(plan: 'yearly' | 'monthly' = 'yearly') {
+    return this.request<any>('/v1/me/upgrade-demo', {
+      method: 'POST',
+      body: JSON.stringify({ plan }),
+    });
   }
 
   async exportData() {
@@ -118,7 +238,43 @@ class ApiClient {
     });
   }
 
-  // Lab Report Upload (Multipart)
+  // Lab Reports
+  async getReports() {
+    return this.request<any[]>('/v1/reports');
+  }
+
+  async getReportDetail(reportId: string) {
+    return this.request<any>(`/v1/reports/${reportId}`);
+  }
+
+  async getReportTrends() {
+    return this.request<{ markers: any[] }>('/v1/reports/trends');
+  }
+
+  async createManualReport(payload: {
+    panel_name?: string;
+    report_date?: string;
+    raw_text?: string;
+    markers?: Array<{
+      marker_name: string;
+      value: number;
+      unit?: string;
+      ref_low?: number;
+      ref_high?: number;
+    }>;
+  }) {
+    return this.request<any>('/v1/reports/manual', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteReport(reportId: string) {
+    return this.request<any>(`/v1/reports/${reportId}`, {
+      method: 'DELETE',
+    });
+  }
+
   async uploadReport(formData: FormData) {
     const url = `${this.baseUrl}/v1/reports`;
     const headers: Record<string, string> = {
@@ -136,17 +292,23 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        let errorDetail = 'Upload failed';
+        let errorDetail = `Upload failed (${response.status})`;
         try {
           const errData = await response.json();
-          errorDetail = errData.detail || errorDetail;
-        } catch {}
+          if (typeof errData?.detail === 'string') {
+            errorDetail = errData.detail;
+          }
+        } catch (parseErr) {
+          if (__DEV__) {
+            console.warn('Non-JSON upload error response', parseErr);
+          }
+        }
         throw { message: errorDetail, status: response.status } as ApiError;
       }
 
       return await response.json();
     } catch (error: any) {
-      if (error.status) throw error;
+      if (error.status !== undefined) throw error;
       throw { message: error.message || 'File upload failed', status: 0 } as ApiError;
     }
   }

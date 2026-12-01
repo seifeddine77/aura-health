@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.chat import Conversation
     from app.models.lab import LabReport
     from app.models.usage import UsageCounter
+    from app.models.checkin import DailyCheckIn
 
 
 class User(Base):
@@ -21,6 +22,8 @@ class User(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    full_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    password_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -34,6 +37,7 @@ class User(Base):
     conversations: Mapped[List["Conversation"]] = relationship("Conversation", back_populates="user", cascade="all, delete-orphan")
     lab_reports: Mapped[List["LabReport"]] = relationship("LabReport", back_populates="user", cascade="all, delete-orphan")
     usage_counters: Mapped[List["UsageCounter"]] = relationship("UsageCounter", back_populates="user", cascade="all, delete-orphan")
+    checkins: Mapped[List["DailyCheckIn"]] = relationship("DailyCheckIn", back_populates="user", cascade="all, delete-orphan")
 
     @property
     def is_premium(self) -> bool:

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,13 +12,28 @@ import {
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import AuraIcon from '../src/components/AuraIcon';
+import { EMERGENCY_DISPATCHERS, EmergencyDispatcher } from '../src/config/constants';
 
 export default function EmergencyScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const [feedback, setFeedback] = useState<string | null>(null);
 
-  const handleCall = (phoneNumber: string) => {
-    Linking.openURL(`tel:${phoneNumber}`);
+  const handleCall = async (dispatcher: EmergencyDispatcher) => {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(dispatcher.dialNumber);
+        setFeedback(`Emergency number ${dispatcher.dialNumber} copied to clipboard (${dispatcher.title}).`);
+        setTimeout(() => setFeedback(null), 4000);
+      } catch {
+        setFeedback(`Dial ${dispatcher.dialNumber} immediately from your phone.`);
+      }
+    }
+    try {
+      await Linking.openURL(`tel:${dispatcher.dialNumber}`);
+    } catch {
+      setFeedback(`Please dial ${dispatcher.dialNumber} directly from your mobile phone.`);
+    }
   };
 
   return (
@@ -31,7 +46,7 @@ export default function EmergencyScreen() {
           activeOpacity={0.7}
         >
           <AuraIcon name="arrow-left" size={16} color="#64748B" strokeWidth={2.2} />
-          <Text style={styles.backButtonText}>Back</Text>
+          <Text style={styles.backButtonText}>{t('common.back')}</Text>
         </TouchableOpacity>
 
         {/* Emergency Alert Header */}
@@ -39,109 +54,41 @@ export default function EmergencyScreen() {
           <View style={styles.alertIconCircle}>
             <AuraIcon name="alert-triangle" size={32} color="#DC2626" strokeWidth={2.2} />
           </View>
-          <Text style={styles.title}>Emergency Medical Assistance</Text>
-          <Text style={styles.warningText}>
-            If you are experiencing acute chest pain, severe shortness of breath, sudden numbness, or signs of stroke, please call emergency services immediately.
-          </Text>
+          <Text style={styles.title}>{t('emergency.title')}</Text>
+          <Text style={styles.warningText}>{t('emergency.warning')}</Text>
         </View>
+
+        {feedback && (
+          <View style={styles.feedbackToast}>
+            <AuraIcon name="phone" size={14} color="#991B1B" strokeWidth={2.2} />
+            <Text style={styles.feedbackText}>{feedback}</Text>
+          </View>
+        )}
 
         {/* Emergency Call Buttons */}
         <Text style={styles.sectionHeading}>Direct Emergency Dispatchers</Text>
 
         <View style={styles.callButtonsContainer}>
-          {/* Tunisia Emergency Numbers */}
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall('190')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.countryFlagBadge}>
-              <Text style={{ fontSize: 18 }}>🇹🇳</Text>
-            </View>
-            <View style={styles.callBtnTextContainer}>
-              <Text style={styles.callBtnTitle}>Tunisia: 190 SAMU</Text>
-              <Text style={styles.callBtnSub}>Urgence Médicale (SAMU Tunisie)</Text>
-            </View>
-            <View style={styles.callPill}>
-              <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.callPillText}>Call 190</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall('198')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.countryFlagBadge}>
-              <Text style={{ fontSize: 18 }}>🇹🇳</Text>
-            </View>
-            <View style={styles.callBtnTextContainer}>
-              <Text style={styles.callBtnTitle}>Tunisia: 198 Protection Civile</Text>
-              <Text style={styles.callBtnSub}>Pompiers & Secours d'Urgence</Text>
-            </View>
-            <View style={styles.callPill}>
-              <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.callPillText}>Call 198</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* France / Europe */}
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall('15')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.countryFlagBadge}>
-              <Text style={{ fontSize: 18 }}>🇫🇷</Text>
-            </View>
-            <View style={styles.callBtnTextContainer}>
-              <Text style={styles.callBtnTitle}>France & Europe: 15 / 112</Text>
-              <Text style={styles.callBtnSub}>Urgences Médicales SAMU</Text>
-            </View>
-            <View style={styles.callPill}>
-              <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.callPillText}>Call 15</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* USA / Canada */}
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall('911')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.countryFlagBadge}>
-              <Text style={{ fontSize: 18 }}>🇺🇸</Text>
-            </View>
-            <View style={styles.callBtnTextContainer}>
-              <Text style={styles.callBtnTitle}>USA & Canada: 911</Text>
-              <Text style={styles.callBtnSub}>National Emergency Dispatch</Text>
-            </View>
-            <View style={styles.callPill}>
-              <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.callPillText}>Call 911</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* UK */}
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall('999')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.countryFlagBadge}>
-              <Text style={{ fontSize: 18 }}>🇬🇧</Text>
-            </View>
-            <View style={styles.callBtnTextContainer}>
-              <Text style={styles.callBtnTitle}>United Kingdom: 999</Text>
-              <Text style={styles.callBtnSub}>Emergency Ambulance & Police</Text>
-            </View>
-            <View style={styles.callPill}>
-              <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.callPillText}>Call 999</Text>
-            </View>
-          </TouchableOpacity>
+          {EMERGENCY_DISPATCHERS.map((d) => (
+            <TouchableOpacity
+              key={d.id}
+              style={styles.callBtn}
+              onPress={() => handleCall(d)}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.regionCodeBadge, { backgroundColor: d.badgeBg }]}>
+                <Text style={[styles.regionCodeText, { color: d.badgeText }]}>{d.regionCode}</Text>
+              </View>
+              <View style={styles.callBtnTextContainer}>
+                <Text style={styles.callBtnTitle}>{d.title}</Text>
+                <Text style={styles.callBtnSub}>{d.subtitle}</Text>
+              </View>
+              <View style={styles.callPill}>
+                <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
+                <Text style={styles.callPillText}>{d.callLabel}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Ad Suppression & Safety Policy */}
@@ -167,7 +114,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'web' ? 24 : 12,
     paddingBottom: 40,
-    maxWidth: 960,
+    maxWidth: 820,
     alignSelf: 'center',
     width: '100%',
   },
@@ -188,7 +135,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 24,
-    marginBottom: 24,
+    marginBottom: 20,
     borderWidth: 1,
     borderColor: '#FECACA',
     shadowColor: '#DC2626',
@@ -220,6 +167,18 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     maxWidth: 520,
   },
+  feedbackToast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  feedbackText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#991B1B' },
   sectionHeading: {
     fontSize: 17,
     fontWeight: '700',
@@ -245,17 +204,20 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  countryFlagBadge: {
-    width: 40,
+  regionCodeBadge: {
+    minWidth: 46,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 8,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  callBtnTextContainer: {
-    flex: 1,
+  regionCodeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
+  callBtnTextContainer: { flex: 1 },
   callBtnTitle: {
     fontSize: 15,
     fontWeight: '700',

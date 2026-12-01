@@ -10,13 +10,16 @@ export class AdManager {
    * 4. NEVER pass medical conditions, medications, or user health profile to ad networks.
    */
   static canDisplayAd(currentRoute: string, isStreamingMessage: boolean = false): boolean {
-    // 1. Route safety whitelist check
-    const prohibitedRoutes = ['emergency', 'chat', 'reports/[id]'];
+    const { isPremium } = useAuthStore.getState();
+    if (isPremium) {
+      return false;
+    }
+
+    const prohibitedRoutes = ['emergency', 'chat', 'reports/[id]', 'login', 'onboarding'];
     if (prohibitedRoutes.some((route) => currentRoute.includes(route))) {
       return false;
     }
 
-    // 2. Active AI generation check
     if (isStreamingMessage) {
       return false;
     }

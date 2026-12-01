@@ -11,8 +11,8 @@ class MessageCreate(BaseModel):
 
 
 class MessageResponse(BaseModel):
-    id: uuid.UUID
-    conversation_id: uuid.UUID
+    id: Union[uuid.UUID, str]
+    conversation_id: Union[uuid.UUID, str]
     role: str
     content: str
     attachments: List[Dict[str, Any]] = Field(default_factory=list)
@@ -25,8 +25,8 @@ class MessageResponse(BaseModel):
 
 
 class ConversationResponse(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: Union[uuid.UUID, str]
+    user_id: Union[uuid.UUID, str]
     title: str
     created_at: datetime
     updated_at: datetime

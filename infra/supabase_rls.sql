@@ -11,6 +11,7 @@ ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lab_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lab_results ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usage_counters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_checkins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE safety_events ENABLE ROW LEVEL SECURITY;
 
 -- 1. USERS POLICIES
@@ -117,6 +118,16 @@ CREATE POLICY "Users can update their own lab results"
 CREATE POLICY "Users can view their own usage counters"
     ON usage_counters FOR SELECT
     USING (auth.uid() = user_id);
+
+-- 8b. DAILY CHECK-INS POLICIES
+CREATE POLICY "Users can view their own daily checkins"
+    ON daily_checkins FOR SELECT
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert or update their own daily checkins"
+    ON daily_checkins FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
 
 -- 9. SAFETY EVENTS POLICIES (Admin / Service Role Only)
 CREATE POLICY "Service role only access to safety telemetry"

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 from typing import Optional, List, Dict, Any, Literal
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 
 SexType = Literal["female", "male", "other"]
@@ -33,6 +33,15 @@ class HealthProfileBase(BaseModel):
     lifestyle: Dict[str, Any] = Field(default_factory=dict)
     goals: List[str] = Field(default_factory=list)
 
+    @field_validator("birth_date")
+    @classmethod
+    def validate_birth_date(cls, v: date) -> date:
+        if v > date.today():
+            raise ValueError("birth_date cannot be in the future.")
+        if v < date(1900, 1, 1):
+            raise ValueError("birth_date must be on or after 1900-01-01.")
+        return v
+
 
 class HealthProfileCreate(HealthProfileBase):
     pass
@@ -50,6 +59,17 @@ class HealthProfileUpdate(BaseModel):
     medications: Optional[List[Dict[str, Any]]] = None
     lifestyle: Optional[Dict[str, Any]] = None
     goals: Optional[List[str]] = None
+
+    @field_validator("birth_date")
+    @classmethod
+    def validate_birth_date(cls, v: Optional[date]) -> Optional[date]:
+        if v is None:
+            return v
+        if v > date.today():
+            raise ValueError("birth_date cannot be in the future.")
+        if v < date(1900, 1, 1):
+            raise ValueError("birth_date must be on or after 1900-01-01.")
+        return v
 
 
 class HealthProfileResponse(HealthProfileBase):

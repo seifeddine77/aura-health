@@ -1,10 +1,12 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
+from pydantic import BaseModel
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.security import get_current_user_id
 from app.models.user import User
 from app.models.chat import Conversation
@@ -45,6 +47,7 @@ def export_my_data(
             selectinload(User.profile),
             selectinload(User.conversations).selectinload(Conversation.messages),
             selectinload(User.lab_reports).selectinload(LabReport.results),
+            selectinload(User.checkins),
         )
     )
     result = db.execute(stmt)
@@ -84,9 +87,26 @@ def export_my_data(
         }
         reports.append(LabReportResponse(**rep_dict))
 
+    checkins_export = [
+        {
+            "id": str(ci.id),
+            "checkin_date": str(ci.checkin_date),
+            "energy_score": ci.energy_score,
+            "sleep_score": ci.sleep_score,
+            "digestion_score": ci.digestion_score,
+            "stress_score": ci.stress_score,
+            "symptoms": ci.symptoms or [],
+            "notes": ci.notes,
+            "tcm_insight": ci.tcm_insight,
+            "created_at": ci.created_at.isoformat(),
+        }
+        for ci in user.checkins
+    ]
+
     return GDPRDataExportResponse(
         user_id=user.id,
         email=user.email,
+        full_name=user.full_name,
         locale=user.locale,
         created_at=user.created_at,
         export_timestamp=datetime.now(timezone.utc),
@@ -94,6 +114,7 @@ def export_my_data(
         health_profile=profile_data,
         conversations=convs,
         lab_reports=reports,
+        daily_checkins=checkins_export,
     )
 
 
@@ -108,3 +129,30 @@ def delete_my_account(
         "status": "success",
         "message": "User account and all associated health records have been permanently deleted.",
     }
+
+
+class UpgradeDemoRequest(BaseModel):
+    plan: str = "yearly"  # 'yearly' or 'monthly'
+
+
+@router.post("/upgrade-demo", response_model=QuotaStatusResponse)
+def activate_demo_subscription(
+    body: UpgradeDemoRequest = UpgradeDemoRequest(),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Activate Premium membership in development/sandbox environment."""
+    if settings.is_production or not settings.ALLOW_DEMO_AUTH:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo upgrades are disabled in production environment.",
+        )
+
+    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    days = settings.YEARLY_PLAN_DURATION_DAYS if body.plan == "yearly" else settings.MONTHLY_PLAN_DURATION_DAYS
+    user.premium_until = datetime.now(timezone.utc) + timedelta(days=days)
+    db.commit()
+    return check_user_quotas(db, user_id=user_id)

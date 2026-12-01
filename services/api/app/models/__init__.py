@@ -5,6 +5,7 @@ from app.models.health_profile import HealthProfile
 from app.models.chat import Conversation, Message
 from app.models.lab import LabReport, LabResult
 from app.models.usage import UsageCounter, SafetyEvent
+from app.models.checkin import DailyCheckIn
 
 __all__ = [
     "Base",
@@ -17,4 +18,5 @@ __all__ = [
     "LabResult",
     "UsageCounter",
     "SafetyEvent",
+    "DailyCheckIn",
 ]

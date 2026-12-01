@@ -7,7 +7,6 @@ import {
   ScrollView,
   SafeAreaView,
   Switch,
-  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -21,25 +20,42 @@ export default function OnboardingScreen() {
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
 
-  const { acceptDisclaimer, acceptHealthDataConsent } = useAuthStore();
+  const { acceptDisclaimer, acceptHealthDataConsent, email, logout, error, clearError } =
+    useAuthStore();
 
   const handleNext = async () => {
+    clearError();
     if (step === 1) {
       setStep(2);
     } else if (step === 2) {
       if (!disclaimerAccepted) return;
-      await acceptDisclaimer();
-      setStep(3);
+      const ok = await acceptDisclaimer();
+      if (ok) setStep(3);
     } else if (step === 3) {
       if (!consentAccepted) return;
-      await acceptHealthDataConsent();
-      router.replace('/(tabs)');
+      const ok = await acceptHealthDataConsent();
+      if (ok) router.replace('/(tabs)');
     }
   };
 
   return (
     <SafeAreaView style={styles.safeContainer}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Top user badge */}
+        <View style={styles.topRow}>
+          <Text style={styles.signedInAs}>
+            {email ? `${t('onboarding.signedInAs')} ${email}` : t('onboarding.setup')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              logout();
+              router.replace('/(auth)/login');
+            }}
+          >
+            <Text style={styles.switchLink}>{t('onboarding.switchAccount')}</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Step Indicator */}
         <View style={styles.stepIndicatorContainer}>
           <View style={[styles.stepDot, step >= 1 && styles.stepDotActive]} />
@@ -48,6 +64,25 @@ export default function OnboardingScreen() {
           <View style={[styles.stepLine, step >= 3 && styles.stepLineActive]} />
           <View style={[styles.stepDot, step >= 3 && styles.stepDotActive]} />
         </View>
+
+        {error ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: '#FEF2F2',
+              borderWidth: 1,
+              borderColor: '#FECACA',
+              borderRadius: 12,
+              padding: 12,
+              marginBottom: 14,
+            }}
+          >
+            <AuraIcon name="alert-triangle" size={15} color="#DC2626" strokeWidth={2} />
+            <Text style={{ flex: 1, fontSize: 12, color: '#B91C1C', fontWeight: '600' }}>{error}</Text>
+          </View>
+        ) : null}
 
         {/* Step 1: Value Proposition */}
         {step === 1 && (
@@ -66,7 +101,7 @@ export default function OnboardingScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.featureTitle}>Dual Clinical Perspective</Text>
                 <Text style={styles.featureText}>
-                  Modern Functional Medicine biochemical root causes and Traditional Chinese Medicine (TCM) constitution.
+                  Modern Functional Medicine biochemical root causes paired with Traditional Chinese Medicine (TCM) energetics.
                 </Text>
               </View>
             </View>
@@ -76,9 +111,21 @@ export default function OnboardingScreen() {
                 <AuraIcon name="activity" size={18} color="#0D9488" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.featureTitle}>Clear Biomarker Explanations</Text>
+                <Text style={styles.featureTitle}>Optimal vs Standard Ranges</Text>
                 <Text style={styles.featureText}>
-                  Transform complex blood test reference ranges into understandable, actionable wellness insights.
+                  Visualize lab biomarkers on dual Functional Optimal and Conventional lab reference spectra.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.featureBox}>
+              <View style={styles.featureIconBox}>
+                <AuraIcon name="clock" size={18} color="#0D9488" strokeWidth={2} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.featureTitle}>TCM Organ Clock & Constitution</Text>
+                <Text style={styles.featureText}>
+                  Track daily circadian meridian windows and build personalized root-cause habits.
                 </Text>
               </View>
             </View>
@@ -95,14 +142,18 @@ export default function OnboardingScreen() {
             <Text style={styles.title}>{t('onboarding.step2Title')}</Text>
             <Text style={styles.description}>{t('onboarding.step2Desc')}</Text>
 
-            <View style={styles.consentCard}>
+            <TouchableOpacity
+              style={styles.consentCard}
+              onPress={() => setDisclaimerAccepted(!disclaimerAccepted)}
+              activeOpacity={0.8}
+            >
               <Switch
                 value={disclaimerAccepted}
                 onValueChange={setDisclaimerAccepted}
                 trackColor={{ false: '#CBD5E1', true: '#0D9488' }}
               />
               <Text style={styles.consentLabel}>{t('onboarding.disclaimerCheck')}</Text>
-            </View>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -116,14 +167,18 @@ export default function OnboardingScreen() {
             <Text style={styles.title}>{t('onboarding.step3Title')}</Text>
             <Text style={styles.description}>{t('onboarding.step3Desc')}</Text>
 
-            <View style={styles.consentCard}>
+            <TouchableOpacity
+              style={styles.consentCard}
+              onPress={() => setConsentAccepted(!consentAccepted)}
+              activeOpacity={0.8}
+            >
               <Switch
                 value={consentAccepted}
                 onValueChange={setConsentAccepted}
                 trackColor={{ false: '#CBD5E1', true: '#0D9488' }}
               />
               <Text style={styles.consentLabel}>{t('onboarding.consentCheck')}</Text>
-            </View>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -141,17 +196,9 @@ export default function OnboardingScreen() {
           activeOpacity={0.85}
         >
           <Text style={styles.continueButtonText}>
-            {step === 3 ? 'Get Started' : 'Continue'}
+            {step === 3 ? 'Enter AuraHealth' : 'Continue'}
           </Text>
           <AuraIcon name="arrow-right" size={16} color="#FFFFFF" strokeWidth={2.2} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.signInLink}
-          onPress={() => router.push('/(auth)/login')}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.signInLinkText}>Already have an account? Sign In</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -165,17 +212,33 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 32,
+    paddingTop: 20,
     paddingBottom: 120,
     maxWidth: 540,
     width: '100%',
     alignSelf: 'center',
   },
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 18,
+  },
+  signedInAs: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  switchLink: {
+    fontSize: 12,
+    color: '#0D9488',
+    fontWeight: '700',
+  },
   stepIndicatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
   },
   stepDot: {
     width: 12,
@@ -252,7 +315,7 @@ const styles = StyleSheet.create({
   featureIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -318,13 +381,5 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 15,
-  },
-  signInLink: {
-    marginTop: 8,
-  },
-  signInLinkText: {
-    fontSize: 12,
-    color: '#64748B',
-    fontWeight: '600',
   },
 });

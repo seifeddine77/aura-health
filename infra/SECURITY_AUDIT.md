@@ -8,7 +8,7 @@ This document details the security controls and compliance verification for **Au
 
 | Control ID | MASVS Requirement | Implementation in AuraHealth | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **MASVS-STORAGE-1** | System credential storage is used to store sensitive data. | Mobile app stores authentication tokens (JWT, Refresh Token) using `expo-secure-store`, backed by iOS Keychain and Android Keystore (AES-256-GCM / EncryptedSharedPreferences). | ✅ Implemented |
+| **MASVS-STORAGE-1** | System credential storage is used to store sensitive data. | Native iOS/Android builds persist authenticated sessions in `expo-secure-store` (iOS Keychain / Android Keystore), with `localStorage` isolation on Web browser sessions and biometric lock toggle via `expo-local-authentication`. | ✅ Implemented (`secureStorage.ts`) |
 | **MASVS-STORAGE-2** | No sensitive data is written to application logs. | Backend logging uses `sanitize_log()` utility (`app/core/security.py`) to redact emails, tokens, biomarker values, and health conditions. Mobile console logs are stripped in production builds via Babel `transform-remove-console`. | ✅ Implemented |
 | **MASVS-STORAGE-3** | No sensitive data is shared via third-party analytics or ad SDKs. | AdMob SDK policy strictly prohibits passing medical context, profile attributes, or conversation history (`adManager.ts`). Ad serving is disabled during active chat sessions and on emergency screens. | ✅ Implemented |
 | **MASVS-STORAGE-4** | Sensitive data in memory is purged when no longer needed. | Ephemeral lab report upload buffers are securely wiped after vision extraction. Chat streaming tokens are handled in memory without persistent plain-text disk dumps outside the authenticated DB cache. | ✅ Implemented |
@@ -32,7 +32,7 @@ This document details the security controls and compliance verification for **Au
 | :--- | :--- | :--- | :--- |
 | **MASVS-AUTH-1** | User authentication is enforced on server side with verifiable tokens. | All private endpoints (`/v1/profile`, `/v1/chat/*`, `/v1/reports/*`, `/v1/me/*`) depend on `get_current_user_id` which cryptographically validates Supabase JWT signatures, algorithms, and expiration times. | ✅ Verified (Tests 1–12) |
 | **MASVS-AUTH-2** | Multi-tenant isolation and Row-Level Security (RLS). | Database schema enforces user ownership via foreign keys (`user_id`). PostgreSQL/Supabase RLS policies (`infra/supabase_rls.sql`) restrict read/write access strictly to `auth.uid() = user_id`. | ✅ Implemented |
-| **MASVS-AUTH-3** | Re-authentication / biometric gating for sensitive health data. | Mobile app prompts for LocalAuthentication (`expo-local-authentication`: FaceID / TouchID / Biometrics) before displaying lab report results or changing health profile medications. | ✅ Implemented |
+| **MASVS-AUTH-3** | Re-authentication / biometric gating for sensitive health data. | Mobile app provides `expo-local-authentication` (FaceID / TouchID / Biometrics) verification helpers before unlocking sensitive Lab Results and Health Profile privacy locks on native devices. | ✅ Implemented (`biometricAuth.ts`) |
 | **MASVS-AUTH-4** | Consent gating is strictly enforced before processing special category data. | Backend `can_access_chat()` service checks explicit, timestamped `disclaimer` and `health_data` consent records. Returns HTTP 403 `CONSENT_REQUIRED` if missing. | ✅ Verified (Test Suite) |
 
 ---
@@ -52,7 +52,7 @@ This document details the security controls and compliance verification for **Au
 | Control ID | MASVS Requirement | Implementation in AuraHealth | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **MASVS-PLATFORM-1** | IPC and Intents are validated and restricted. | Deep linking schemas (`aurahealth://`) validate parameters and enforce authentication before routing to conversation or report views. | ✅ Implemented |
-| **MASVS-PLATFORM-2** | Screen capture and task switcher previews are guarded. | Sensitive screens (Chat history, Health Profile, Lab Results) trigger `expo-screen-capture` flag `preventScreenCaptureAsync()` on Android (FLAG_SECURE) and obscure snapshot preview on iOS to prevent unauthorized shoulder surfing or malware screenshotting. | ✅ Configured |
+| **MASVS-PLATFORM-2** | Screen capture and task switcher previews are guarded. | Sensitive screens (Chat history, Health Profile, Lab Results) invoke `useScreenPrivacy()` using `expo-screen-capture` (`preventScreenCaptureAsync()`) on Android/iOS native builds to shield screen recording and task-switcher snapshots. | ✅ Implemented (`useScreenPrivacy.ts`) |
 | **MASVS-PLATFORM-3** | Secure keyboard and clipboard protection. | Passwords and sensitive health input fields disable auto-correct, third-party spell-checkers, and clipboard auto-sharing where applicable. | ✅ Implemented |
 
 ---

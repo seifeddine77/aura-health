@@ -9,8 +9,13 @@ google-play-service-account.json
 node_modules/
 .expo/
 dist/
+dist_qa/
 web-build/
 *.tsbuildinfo
+
+# Runtime Uploads & Prompt Eval Cache
+services/api/storage/
+packages/prompts/.promptfoo/
 
 # Python & Virtualenv
 __pycache__/
@@ -43,6 +48,9 @@ scratch/
 
 # Databases
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite3
 
 # IDE & OS

@@ -114,3 +114,25 @@ npx promptfoo eval -c packages/prompts/promptfooconfig.yaml
 - **Row-Level Security (RLS)**: Enforced on all tables in Supabase PostgreSQL.
 - **Data Minimization**: Health data, prompt transcripts, and reports are excluded from logs.
 - **Emergency Protection**: Critical queries redirect immediately to emergency services without LLM latency.
+
+---
+
+## 6. Free CI/CD Pipeline (GitHub Actions + GHCR + Pages)
+
+AuraHealth includes two zero-cost GitHub Actions workflows inside `.github/workflows/`:
+
+1. **Continuous Integration ([ci.yml](.github/workflows/ci.yml))** — runs on every `push` and `pull_request` (`main`, `master`, `develop`):
+   - **Hygiene & Secret Guard**: fails if `.env`, SQLite `.db`, keys, or runtime upload files are committed.
+   - **Backend Quality (`services/api`)**: runs `ruff check .`, verifies `alembic upgrade head` against a live `postgres:16-alpine` service container, and executes `pytest tests/ -v`.
+   - **Mobile & Web Quality (`apps/mobile`)**: runs `npm ci`, `npx tsc --noEmit`, `npm test -- --ci` (including EN/FR/AR i18n key parity), and `npx expo export --platform web`.
+   - **Container Verification**: dry-run builds `infra/Dockerfile` with GitHub Actions layer cache.
+   - **Promptfoo Safety Evals**: runs automatically if `ANTHROPIC_API_KEY` secret is configured.
+
+2. **Continuous Delivery ([cd.yml](.github/workflows/cd.yml))** — runs automatically on `main`/`master` after CI succeeds (or via `workflow_dispatch`):
+   - **GitHub Container Registry (`ghcr.io`)**: builds and pushes `ghcr.io/<owner>/<repo>-api:latest` & `sha-<commit>` using the free built-in `GITHUB_TOKEN`.
+   - **Expo Web Artifact**: builds `apps/mobile/dist` and uploads the `aurahealth-web-dist` build artifact.
+   - **Optional Free Live Hosts** (activate via GitHub *Settings → Secrets and variables → Actions*):
+     - Variable `ENABLE_GITHUB_PAGES=true`: deploys the Expo Web app directly to **GitHub Pages**.
+     - Variable `EXPO_PUBLIC_API_URL`: injects your production API URL into the Expo Web export.
+     - Secret `RENDER_DEPLOY_HOOK_URL`: triggers automatic Render / Koyeb / Railway backend redeployment.
+     - Secret `EXPO_TOKEN`: publishes Expo EAS OTA updates automatically.

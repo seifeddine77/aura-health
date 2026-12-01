@@ -1,6 +1,6 @@
 from contextlib import contextmanager
 from typing import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from app.core.config import settings
 
@@ -26,6 +26,14 @@ engine = create_engine(
     connect_args=connect_args,
     pool_pre_ping=True,
 )
+
+# Enforce foreign key cascade deletes on SQLite connections
+if "sqlite" in db_url:
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = sessionmaker(
     bind=engine,

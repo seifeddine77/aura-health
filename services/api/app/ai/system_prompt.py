@@ -1,4 +1,5 @@
 import os
+from app.core.config import settings
 
 PROMPT_V1_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "..", "..", "packages", "prompts", "v1", "system_prompt.txt"
@@ -6,9 +7,10 @@ PROMPT_V1_PATH = os.path.join(
 
 
 def load_system_prompt() -> str:
-    """Load the versioned AuraHealth system prompt from disk with fallback."""
-    if os.path.exists(PROMPT_V1_PATH):
-        with open(PROMPT_V1_PATH, "r", encoding="utf-8") as f:
+    """Load the versioned AuraHealth system prompt from configured path or default disk fallback."""
+    target_path = settings.SYSTEM_PROMPT_PATH or PROMPT_V1_PATH
+    if os.path.exists(target_path):
+        with open(target_path, "r", encoding="utf-8") as f:
             return f.read().strip()
 
     return (

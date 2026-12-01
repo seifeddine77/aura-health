@@ -22,9 +22,20 @@ def test_biomarker_value_normalization():
     assert normalize_marker_status(value=None, ref_low=20.0, ref_high=200.0) == "unknown"
 
 
+import pytest
+
+
 def test_vision_extraction_output_structure():
-    mock_pdf_bytes = b"%PDF-1.4 mock content for blood test report"
-    res = extract_lab_report_from_file(mock_pdf_bytes, filename="blood_panel.pdf")
+    # Real digital PDF containing genuine biomarker measurements (plain or compressed streams)
+    digital_pdf_bytes = (
+        b"%PDF-1.4\n"
+        b"Patient Laboratory Report\n"
+        b"Ferritin: 18.5 ng/mL\n"
+        b"TSH: 3.85 mIU/L\n"
+        b"Vitamin D (25-OH): 22.0 ng/mL\n"
+        b"%%EOF"
+    )
+    res = extract_lab_report_from_file(digital_pdf_bytes, filename="blood_panel.pdf")
 
     assert len(res.biomarkers) >= 3
     assert any(b.marker_code == "FERRITIN" for b in res.biomarkers)
@@ -32,6 +43,12 @@ def test_vision_extraction_output_structure():
     assert "Modern" in res.modern_perspective or "functional" in res.modern_perspective
     assert "TCM" in res.traditional_tcm_perspective or "Traditional" in res.traditional_tcm_perspective
     assert len(res.questions_for_doctor) >= 2
+
+
+def test_unreadable_binary_rejected_without_fake_data():
+    # Must NEVER fabricate fake blood lab measurements when file lacks extractable markers or Vision API
+    with pytest.raises(ValueError):
+        extract_lab_report_from_file(b"\x89PNG\r\n\x1a\nBINARY_UNREADABLE_BYTES", filename="blood_panel.png")
 
 
 def test_manual_biomarker_correction():
