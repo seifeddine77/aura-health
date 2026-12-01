@@ -1,6 +1,7 @@
 # AuraHealth: Integrative Health AI Assistant
 
-[![CI](https://github.com/aurahealth/aurahealth/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/seifeddine77/aura-health/actions/workflows/ci.yml/badge.svg)](https://github.com/seifeddine77/aura-health/actions/workflows/ci.yml)
+[![CD](https://github.com/seifeddine77/aura-health/actions/workflows/cd.yml/badge.svg)](https://github.com/seifeddine77/aura-health/actions/workflows/cd.yml)
 [![License](https://img.shields.io/badge/License-Proprietary-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue)](services/api)
 [![React Native](https://img.shields.io/badge/React%20Native-Expo%2051%2B-green)](apps/mobile)
