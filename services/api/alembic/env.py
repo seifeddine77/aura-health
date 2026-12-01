@@ -9,6 +9,7 @@ from alembic import context
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.core.config import settings
+from app.core.database import normalize_sync_db_url
 from app.models import Base
 
 # this is the Alembic Config object
@@ -20,8 +21,8 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-# Use sync database url from settings if provided
-config.set_main_option("sqlalchemy.url", settings.SYNC_DATABASE_URL)
+# Use normalized sync database url from settings if provided
+config.set_main_option("sqlalchemy.url", normalize_sync_db_url(settings.SYNC_DATABASE_URL))
 
 
 def run_migrations_offline() -> None:

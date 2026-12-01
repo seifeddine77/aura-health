@@ -1,3 +1,4 @@
+import importlib.util
 from contextlib import contextmanager
 from typing import Generator
 from sqlalchemy import create_engine, event
@@ -9,12 +10,26 @@ class Base(DeclarativeBase):
     pass
 
 
+def normalize_sync_db_url(raw_url: str) -> str:
+    """Normalize async or legacy PostgreSQL/SQLite URLs to an installed sync driver."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    elif url.startswith("postgresql+asyncpg://"):
+        url = "postgresql://" + url[len("postgresql+asyncpg://") :]
+    elif url.startswith("sqlite+aiosqlite://"):
+        url = "sqlite://" + url[len("sqlite+aiosqlite://") :]
+
+    if url.startswith("postgresql://"):
+        if importlib.util.find_spec("psycopg") is not None:
+            url = "postgresql+psycopg://" + url[len("postgresql://") :]
+        elif importlib.util.find_spec("psycopg2") is not None:
+            url = "postgresql+psycopg2://" + url[len("postgresql://") :]
+    return url
+
+
 # Normalize database URL for sync engine (PostgreSQL or SQLite)
-db_url = settings.DATABASE_URL
-if db_url.startswith("postgresql+asyncpg://"):
-    db_url = db_url.replace("postgresql+asyncpg://", "postgresql://")
-elif db_url.startswith("sqlite+aiosqlite://"):
-    db_url = db_url.replace("sqlite+aiosqlite://", "sqlite://")
+db_url = normalize_sync_db_url(settings.DATABASE_URL)
 
 connect_args = {}
 if "sqlite" in db_url:
