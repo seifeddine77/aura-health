@@ -66,10 +66,10 @@ export default function ProfileScreen() {
         logout();
         router.replace('/(auth)/login');
       } else {
-        setToast({ type: 'error', text: err?.message || 'Unable to load subscription quotas.' });
+        setToast({ type: 'error', text: err?.message || t('profileMsg.quotaErr') });
       }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -126,7 +126,7 @@ export default function ProfileScreen() {
   const handleSave = async () => {
     const cleanDob = birthDate.trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDob)) {
-      showToast('error', 'Please enter a valid Date of Birth (YYYY-MM-DD) before saving.');
+      showToast('error', t('profileMsg.invalidDobErr'));
       return;
     }
 
@@ -154,7 +154,7 @@ export default function ProfileScreen() {
       showToast('success', t('profile.savedSuccess'));
     } else {
       const storeErr = useProfileStore.getState().error;
-      showToast('error', storeErr || 'Could not sync profile right now. Check fields and retry.');
+      showToast('error', storeErr || t('profileMsg.syncErr'));
     }
   };
 
@@ -172,12 +172,12 @@ export default function ProfileScreen() {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-        showToast('success', 'GDPR JSON health bundle downloaded cleanly.');
+        showToast('success', t('profileMsg.exportSuccess'));
       } else {
         await Share.share({ message: jsonStr });
       }
     } catch (err: any) {
-      showToast('error', err?.message || 'Failed to generate GDPR data bundle.');
+      showToast('error', err?.message || t('profileMsg.exportErr'));
     }
   };
 
@@ -192,7 +192,7 @@ export default function ProfileScreen() {
     } catch (err: any) {
       setDeletingAccount(false);
       setShowDeleteModal(false);
-      showToast('error', err?.message || 'Unable to complete account deletion. Check connection.');
+      showToast('error', err?.message || t('profileMsg.deleteErr'));
     }
   };
 
@@ -202,7 +202,7 @@ export default function ProfileScreen() {
   };
 
   const savedConstitution = profile?.lifestyle?.tcm_constitution;
-  const displayEmail = email || 'Not signed in';
+  const displayEmail = email || t('profileMsg.notSignedIn');
 
   return (
     <SafeAreaView style={styles.safeContainer}>

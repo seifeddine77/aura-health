@@ -509,3 +509,68 @@ def test_stripe_checkout_webhook_hmac_and_storage_abstraction():
         with pytest.raises(HTTPException) as exc_wh:
             _step_coro(handle_stripe_webhook(_DummyReq(payload), stripe_signature=header_ok, db=db))
         assert exc_wh.value.status_code == 503
+
+
+def test_deleted_account_jwt_revocation_and_prod_security_guards():
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.core.config import Settings
+    from app.routers.auth import sync_authenticated_user, SyncUserRequest
+    from app.routers.user import delete_my_account
+    from app.routers.webhooks import handle_revenuecat_webhook, RevenueCatWebhookPayload, RevenueCatEvent
+
+    with SessionLocal() as db:
+        uid, user_email = _make_consented_user(db, "revoked")
+        tok = create_dev_token(user_id=str(uid), email=user_email)
+        creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=tok)
+
+        # Active user resolves cleanly
+        resolved = _step_coro(get_current_user_id(auth=creds, db=db))
+        assert resolved == uid
+
+        # Delete account via GDPR Art. 17 endpoint, then immediately verify JWT is rejected with 401
+        delete_my_account(user_id=uid, db=db)
+        with pytest.raises(HTTPException) as exc_deleted:
+            _step_coro(get_current_user_id(auth=creds, db=db))
+        assert exc_deleted.value.status_code == 401
+
+        # OAuth /v1/auth/sync resolves email cleanly from JWT claims when omitted from body
+        oauth_uid = uuid.uuid4()
+        oauth_tok = create_dev_token(user_id=str(oauth_uid), email="oauth.claim@aurahealth.ai")
+        oauth_creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=oauth_tok)
+        synced = sync_authenticated_user(
+            body=SyncUserRequest(email=None, locale="fr"),
+            user_id=oauth_uid,
+            db=db,
+            auth=oauth_creds,
+        )
+        assert synced.user.email == "oauth.claim@aurahealth.ai"
+        assert synced.user.locale == "fr"
+
+    # Production runtime guard blocks default development secrets
+    unsafe_prod = Settings(ENVIRONMENT="production")
+    with pytest.raises(RuntimeError):
+        unsafe_prod.validate_runtime_security()
+
+    safe_prod = Settings(
+        ENVIRONMENT="production",
+        SUPABASE_JWT_SECRET="prod-jwt-secret-key-at-least-32-characters-long",
+        ENCRYPTION_SECRET_KEY="prod-encryption-key-at-least-32-characters",
+    )
+    safe_prod.validate_runtime_security()
+
+    # RevenueCat webhook requires REVENUECAT_WEBHOOK_SECRET in production
+    orig_env = settings.ENVIRONMENT
+    orig_rc = settings.REVENUECAT_WEBHOOK_SECRET
+    settings.ENVIRONMENT = "production"
+    settings.REVENUECAT_WEBHOOK_SECRET = None
+    try:
+        with SessionLocal() as db:
+            rc_payload = RevenueCatWebhookPayload(
+                event=RevenueCatEvent(id="evt_prod", type="INITIAL_PURCHASE", app_user_id=str(uuid.uuid4()))
+            )
+            with pytest.raises(HTTPException) as exc_rc:
+                handle_revenuecat_webhook(rc_payload, authorization=None, db=db)
+            assert exc_rc.value.status_code == 503
+    finally:
+        settings.ENVIRONMENT = orig_env
+        settings.REVENUECAT_WEBHOOK_SECRET = orig_rc

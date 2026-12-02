@@ -1,42 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Platform, View, Text, TouchableOpacity, ScrollView, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../src/theme/colors';
 import { Typography } from '../src/theme/typography';
-import { SUBSCRIPTION_PLANS } from '../src/config/constants';
 import { ENV } from '../src/config/env';
 import { apiClient } from '../src/services/apiClient';
+import { startSubscriptionCheckout, restoreSubscriptionEntitlement } from '../src/services/subscriptionService';
 import { useAuthStore } from '../src/store/authStore';
 import AuraIcon, { IconName } from '../src/components/AuraIcon';
-
-const PREMIUM_FEATURES: Array<{ icon: IconName; title: string; desc: string }> = [
-  {
-    icon: 'sparkles',
-    title: 'Unlimited AI Health Consultations',
-    desc: 'Ask unlimited integrative Functional & TCM questions with zero daily quota ceilings.',
-  },
-  {
-    icon: 'file-text',
-    title: 'Unlimited Lab Report Extractions',
-    desc: 'Upload PDFs, images, or paste manual panels for full blood, hormone, and iron analytics.',
-  },
-  {
-    icon: 'trending-up',
-    title: 'Biomarker Trajectory Analytics',
-    desc: 'Track ferritin, TSH, Vitamin D, and daily symptom curves over time.',
-  },
-  {
-    icon: 'shield-check',
-    title: '100% Ad-Free Sovereign Experience',
-    desc: 'Private, encrypted clinical guidance with complete GDPR data portability.',
-  },
-];
 
 export default function PaywallScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { isAuthenticated, setPremiumStatus } = useAuthStore();
+  const { checkout } = useLocalSearchParams<{ checkout?: string }>();
+  const { isAuthenticated, userId, setPremiumStatus } = useAuthStore();
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('yearly');
   const [isPremium, setIsPremium] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,7 +22,19 @@ export default function PaywallScreen() {
     null
   );
 
+  const premiumFeatures: Array<{ icon: IconName; title: string; desc: string }> = [
+    { icon: 'sparkles', title: t('paywallExtra.feat1Title'), desc: t('paywallExtra.feat1Desc') },
+    { icon: 'file-text', title: t('paywallExtra.feat2Title'), desc: t('paywallExtra.feat2Desc') },
+    { icon: 'trending-up', title: t('paywallExtra.feat3Title'), desc: t('paywallExtra.feat3Desc') },
+    { icon: 'shield-check', title: t('paywallExtra.feat4Title'), desc: t('paywallExtra.feat4Desc') },
+  ];
+
   useEffect(() => {
+    if (checkout === 'success') {
+      setBanner({ type: 'success', text: t('paywallExtra.checkoutSuccessMsg') });
+    } else if (checkout === 'cancel') {
+      setBanner({ type: 'info', text: t('paywallExtra.checkoutCancelMsg') });
+    }
     if (!isAuthenticated) return;
     apiClient
       .getQuotas()
@@ -55,7 +45,7 @@ export default function PaywallScreen() {
         }
       })
       .catch(() => {});
-  }, [isAuthenticated]);
+  }, [isAuthenticated, checkout]);
 
   const handleSubscribe = async () => {
     if (!isAuthenticated) {
@@ -63,33 +53,41 @@ export default function PaywallScreen() {
       return;
     }
 
-    if (Platform.OS === 'web' && !ENV.ENABLE_DEMO_MODE) {
+    if (!ENV.ENABLE_DEMO_MODE) {
       setLoading(true);
       setBanner(null);
       try {
-        const res = await apiClient.createStripeCheckoutSession(selectedPlan);
-        if (res?.checkout_url && typeof window !== 'undefined') {
-          window.location.href = res.checkout_url;
+        const res = await startSubscriptionCheckout(selectedPlan, userId);
+        if (res.status === 'redirected' && res.checkoutUrl && typeof window !== 'undefined') {
+          window.location.href = res.checkoutUrl;
           return;
         }
+        if (res.status === 'purchased') {
+          const prem = Boolean(res.isPremium);
+          setIsPremium(prem);
+          setPremiumStatus(prem);
+          setBanner({ type: 'success', text: t('paywallExtra.demoWelcomeMsg') });
+          return;
+        }
+        setBanner({
+          type: 'info',
+          text:
+            Platform.OS === 'web'
+              ? t('paywallExtra.checkoutConfigHint')
+              : t('paywallExtra.nativeStoreHint'),
+        });
       } catch (err: any) {
         setBanner({
           type: 'info',
           text:
             err?.message ||
-            'Web checkout requires STRIPE_SECRET_KEY & Price IDs on the API server; App Store / Google Play IAP applies on native mobile builds.',
+            (Platform.OS === 'web'
+              ? t('paywallExtra.checkoutConfigHint')
+              : t('paywallExtra.nativeStoreHint')),
         });
       } finally {
         setLoading(false);
       }
-      return;
-    }
-
-    if (!ENV.ENABLE_DEMO_MODE) {
-      setBanner({
-        type: 'info',
-        text: 'Store billing checkout is handled via App Store / Google Play in release builds.',
-      });
       return;
     }
 
@@ -102,12 +100,12 @@ export default function PaywallScreen() {
       setPremiumStatus(prem);
       setBanner({
         type: 'success',
-        text: `Welcome to AuraHealth Premium (${selectedPlan === 'yearly' ? 'Annual' : 'Monthly'})! Unlimited consultations and lab scans are now active.`,
+        text: t('paywallExtra.demoWelcomeMsg'),
       });
     } catch (err: any) {
       setBanner({
         type: 'error',
-        text: err?.message || 'Unable to activate subscription right now.',
+        text: err?.message || t('paywallExtra.restoreErrMsg'),
       });
     } finally {
       setLoading(false);
@@ -122,28 +120,23 @@ export default function PaywallScreen() {
     setLoading(true);
     setBanner(null);
     try {
-      const q = await apiClient.getQuotas();
-      const prem = Boolean(q?.is_premium);
+      const res = await restoreSubscriptionEntitlement();
+      const prem = Boolean(res.isPremium);
       setIsPremium(prem);
       setPremiumStatus(prem);
       setBanner({
         type: prem ? 'success' : 'info',
-        text: prem
-          ? 'Your active AuraHealth Premium entitlement has been restored.'
-          : 'No active Premium entitlement found for this account yet.',
+        text: prem ? t('paywallExtra.restoreSuccessMsg') : t('paywallExtra.restoreEmptyMsg'),
       });
     } catch (err: any) {
       setBanner({
         type: 'error',
-        text: err?.message || 'Could not verify subscription entitlement.',
+        text: err?.message || t('paywallExtra.restoreErrMsg'),
       });
     } finally {
       setLoading(false);
     }
   };
-
-  const yearly = SUBSCRIPTION_PLANS.yearly;
-  const monthly = SUBSCRIPTION_PLANS.monthly;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -197,10 +190,10 @@ export default function PaywallScreen() {
 
         {/* Feature List */}
         <View style={styles.featuresCard}>
-          {PREMIUM_FEATURES.map((feat, idx) => (
+          {premiumFeatures.map((feat, idx) => (
             <View
               key={feat.title}
-              style={[styles.featureRow, idx === PREMIUM_FEATURES.length - 1 && { marginBottom: 0 }]}
+              style={[styles.featureRow, idx === premiumFeatures.length - 1 && { marginBottom: 0 }]}
             >
               <View style={styles.featureIconCircle}>
                 <AuraIcon name={feat.icon} size={18} color={Colors.primaryLight} strokeWidth={2.2} />
@@ -220,14 +213,12 @@ export default function PaywallScreen() {
             onPress={() => setSelectedPlan('yearly')}
             activeOpacity={0.85}
           >
-            {yearly.badge && (
-              <View style={styles.discountTag}>
-                <Text style={styles.discountText}>{yearly.badge}</Text>
-              </View>
-            )}
-            <Text style={styles.planName}>{yearly.name}</Text>
-            <Text style={styles.planPrice}>{yearly.priceLabel}</Text>
-            <Text style={styles.planSub}>({yearly.subLabel})</Text>
+            <View style={styles.discountTag}>
+              <Text style={styles.discountText}>{t('paywallExtra.yearlyBadge')}</Text>
+            </View>
+            <Text style={styles.planName}>{t('paywall.yearly')}</Text>
+            <Text style={styles.planPrice}>{t('paywallExtra.yearlyPrice')}</Text>
+            <Text style={styles.planSub}>({t('paywallExtra.yearlySub')})</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -235,9 +226,9 @@ export default function PaywallScreen() {
             onPress={() => setSelectedPlan('monthly')}
             activeOpacity={0.85}
           >
-            <Text style={styles.planName}>{monthly.name}</Text>
-            <Text style={styles.planPrice}>{monthly.priceLabel}</Text>
-            <Text style={styles.planSub}>{monthly.subLabel}</Text>
+            <Text style={styles.planName}>{t('paywall.monthly')}</Text>
+            <Text style={styles.planPrice}>{t('paywallExtra.monthlyPrice')}</Text>
+            <Text style={styles.planSub}>{t('paywallExtra.monthlySub')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -249,7 +240,7 @@ export default function PaywallScreen() {
             activeOpacity={0.85}
           >
             <AuraIcon name="check-circle" size={18} color="#FFFFFF" strokeWidth={2.2} />
-            <Text style={styles.subscribeBtnText}>Premium Active — Return to App</Text>
+            <Text style={styles.subscribeBtnText}>{t('paywallExtra.activeCtaBtn')}</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -277,8 +268,7 @@ export default function PaywallScreen() {
         </TouchableOpacity>
 
         <Text style={styles.legalNotice}>
-          In production, billing is processed via your Apple App Store or Google Play account upon confirmation.
-          Subscriptions auto-renew unless cancelled at least 24 hours before the end of the current period.
+          {t('paywallExtra.legalNotice')}
         </Text>
       </ScrollView>
     </SafeAreaView>

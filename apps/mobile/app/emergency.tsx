@@ -20,19 +20,20 @@ export default function EmergencyScreen() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const handleCall = async (dispatcher: EmergencyDispatcher) => {
+    const localizedTitle = dispatcher.titleKey ? t(dispatcher.titleKey) : dispatcher.title;
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(dispatcher.dialNumber);
-        setFeedback(`Emergency number ${dispatcher.dialNumber} copied to clipboard (${dispatcher.title}).`);
+        setFeedback(t('emergencyExtra.copiedFeedback', { num: dispatcher.dialNumber, title: localizedTitle }));
         setTimeout(() => setFeedback(null), 4000);
       } catch {
-        setFeedback(`Dial ${dispatcher.dialNumber} immediately from your phone.`);
+        setFeedback(t('emergencyExtra.dialFeedback', { num: dispatcher.dialNumber }));
       }
     }
     try {
       await Linking.openURL(`tel:${dispatcher.dialNumber}`);
     } catch {
-      setFeedback(`Please dial ${dispatcher.dialNumber} directly from your mobile phone.`);
+      setFeedback(t('emergencyExtra.dialFeedback', { num: dispatcher.dialNumber }));
     }
   };
 
@@ -66,7 +67,7 @@ export default function EmergencyScreen() {
         )}
 
         {/* Emergency Call Buttons */}
-        <Text style={styles.sectionHeading}>Direct Emergency Dispatchers</Text>
+        <Text style={styles.sectionHeading}>{t('emergencyExtra.dispatchHeading')}</Text>
 
         <View style={styles.callButtonsContainer}>
           {EMERGENCY_DISPATCHERS.map((d) => (
@@ -80,12 +81,12 @@ export default function EmergencyScreen() {
                 <Text style={[styles.regionCodeText, { color: d.badgeText }]}>{d.regionCode}</Text>
               </View>
               <View style={styles.callBtnTextContainer}>
-                <Text style={styles.callBtnTitle}>{d.title}</Text>
-                <Text style={styles.callBtnSub}>{d.subtitle}</Text>
+                <Text style={styles.callBtnTitle}>{d.titleKey ? t(d.titleKey) : d.title}</Text>
+                <Text style={styles.callBtnSub}>{d.subtitleKey ? t(d.subtitleKey) : d.subtitle}</Text>
               </View>
               <View style={styles.callPill}>
                 <AuraIcon name="phone" size={13} color="#FFFFFF" strokeWidth={2.2} />
-                <Text style={styles.callPillText}>{d.callLabel}</Text>
+                <Text style={styles.callPillText}>{d.callLabelKey ? t(d.callLabelKey) : d.callLabel}</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -95,7 +96,7 @@ export default function EmergencyScreen() {
         <View style={styles.safetyPolicyCard}>
           <AuraIcon name="shield-check" size={18} color="#0D9488" strokeWidth={2} />
           <Text style={styles.safetyPolicyText}>
-            Medical Emergency Safety Protocol: All commercial advertising, promotions, and paywalls are strictly suppressed during emergency distress mode.
+            {t('emergencyExtra.safetyProtocol')}
           </Text>
         </View>
 

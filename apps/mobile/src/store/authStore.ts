@@ -318,3 +318,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
   },
 }));
+
+apiClient.setUnauthorizedHandler(() => {
+  useAuthStore.getState().logout();
+});

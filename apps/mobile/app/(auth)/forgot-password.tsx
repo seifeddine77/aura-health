@@ -28,7 +28,7 @@ export default function ForgotPasswordScreen() {
     setError(null);
     setSentMessage(null);
     if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(t('authExtra.invalidEmailErr'));
       return;
     }
 
@@ -38,10 +38,10 @@ export default function ForgotPasswordScreen() {
       setSentMessage(
         res.email_dispatched
           ? res.message
-          : `${res.message} (SMTP delivery requires SMTP_HOST on the server.)`
+          : `${res.message} (${t('authExtra.forgotSmtpHint')})`
       );
     } catch (err: any) {
-      setError(err?.message || 'Unable to process password reset request.');
+      setError(err?.message || t('authExtra.forgotFailedErr'));
     } finally {
       setLoading(false);
     }

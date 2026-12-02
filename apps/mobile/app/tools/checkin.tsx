@@ -105,11 +105,11 @@ export default function DailyCheckInScreen() {
         }
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to fetch daily check-ins from server.');
+      setErrorMsg(err?.message || t('checkinExtra.loadErr'));
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -149,7 +149,7 @@ export default function DailyCheckInScreen() {
       await loadCheckins();
     } catch (err: any) {
       setSavedToast(false);
-      setErrorMsg(err?.message || 'Unable to save check-in to server. Please check connection.');
+      setErrorMsg(err?.message || t('checkinExtra.saveErr'));
     } finally {
       setSaving(false);
     }
@@ -465,7 +465,7 @@ export default function DailyCheckInScreen() {
                   </View>
                   <View style={styles.historySymCol}>
                     <Text style={styles.historySymText} numberOfLines={1}>
-                      {item.symptoms?.length ? item.symptoms.join(', ') : 'Balanced day'}
+                      {item.symptoms?.length ? item.symptoms.join(', ') : t('checkinExtra.balancedDay')}
                     </Text>
                   </View>
                 </View>

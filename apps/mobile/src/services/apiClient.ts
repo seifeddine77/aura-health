@@ -9,6 +9,7 @@ export interface ApiError {
 class ApiClient {
   public baseUrl: string;
   public token: string | null = null;
+  private unauthorizedHandler?: () => void;
 
   constructor(baseUrl: string = ENV.API_BASE_URL) {
     this.baseUrl = baseUrl;
@@ -18,7 +19,39 @@ class ApiClient {
     this.token = token;
   }
 
-  public async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  setUnauthorizedHandler(handler: () => void) {
+    this.unauthorizedHandler = handler;
+  }
+
+  triggerUnauthorized() {
+    this.unauthorizedHandler?.();
+  }
+
+  private async fetchWithTimeout(
+    url: string,
+    options: RequestInit,
+    timeoutMs: number
+  ): Promise<Response> {
+    if (typeof AbortController === 'undefined') {
+      return fetch(url, options);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, {
+        ...options,
+        signal: options.signal || controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  public async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    timeoutMs: number = 25000
+  ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -31,10 +64,14 @@ class ApiClient {
     }
 
     try {
-      const response = await fetch(url, {
-        ...options,
-        headers,
-      });
+      const response = await this.fetchWithTimeout(
+        url,
+        {
+          ...options,
+          headers,
+        },
+        timeoutMs
+      );
 
       if (!response.ok) {
         let errorDetail = `Request failed (${response.status})`;
@@ -50,6 +87,13 @@ class ApiClient {
             console.warn(`Non-JSON error body from ${endpoint}`, parseErr);
           }
         }
+        const isAuthMutation =
+          endpoint.startsWith('/v1/auth/login') ||
+          endpoint.startsWith('/v1/auth/change-password') ||
+          endpoint.startsWith('/v1/auth/reset-password');
+        if (response.status === 401 && this.token && !isAuthMutation) {
+          this.triggerUnauthorized();
+        }
         throw { message: errorDetail, status: response.status } as ApiError;
       }
 
@@ -59,6 +103,9 @@ class ApiClient {
       return (await response.json()) as T;
     } catch (error: any) {
       if (error.status !== undefined) throw error;
+      if (error?.name === 'AbortError') {
+        throw { message: 'Request timed out. Please verify your connection.', status: 408 } as ApiError;
+      }
       throw { message: error.message || 'Network connection failed', status: 0 } as ApiError;
     }
   }
@@ -95,10 +142,10 @@ class ApiClient {
     });
   }
 
-  async syncUser(email: string, locale: string = 'en') {
+  async syncUser(email?: string, locale: string = 'en') {
     return this.request<any>('/v1/auth/sync', {
       method: 'POST',
-      body: JSON.stringify({ email, locale }),
+      body: JSON.stringify({ ...(email ? { email } : {}), locale }),
     });
   }
 
@@ -285,11 +332,15 @@ class ApiClient {
     }
 
     try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
+      const response = await this.fetchWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers,
+          body: formData,
+        },
+        45000
+      );
 
       if (!response.ok) {
         let errorDetail = `Upload failed (${response.status})`;
@@ -303,12 +354,18 @@ class ApiClient {
             console.warn('Non-JSON upload error response', parseErr);
           }
         }
+        if (response.status === 401 && this.token) {
+          this.triggerUnauthorized();
+        }
         throw { message: errorDetail, status: response.status } as ApiError;
       }
 
       return await response.json();
     } catch (error: any) {
       if (error.status !== undefined) throw error;
+      if (error?.name === 'AbortError') {
+        throw { message: 'Lab file upload timed out.', status: 408 } as ApiError;
+      }
       throw { message: error.message || 'File upload failed', status: 0 } as ApiError;
     }
   }

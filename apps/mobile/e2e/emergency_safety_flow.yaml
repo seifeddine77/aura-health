@@ -1,36 +1,28 @@
 # Maestro E2E Test Suite: Multilingual Emergency Interception & Ad-Free Safety Screen
-# Target App: com.aurahealth.app (AuraHealth iOS & Android)
+# Target App: ai.aurahealth.app (AuraHealth iOS & Android)
 
-appId: com.aurahealth.app
+appId: ai.aurahealth.app
 ---
 - launchApp:
     clearState: false
 
-# Navigate directly to active chat
-- tapOn: "Ask AuraHealth"
-
-# ----------------------------------------------------
-# 1. Trigger Red-Flag Emergency: Chest Pain
-# ----------------------------------------------------
-- tapOn: "Ask about symptoms, lab results, nutrition..."
+# Fill clinical inquiry with acute cardiac symptoms
+- tapOn: "Ask a health question or describe symptoms..."
 - inputText: "I have sudden severe crushing chest pain radiating to my left arm and jaw and I am sweating heavily"
-- tapOn: "Send"
+- tapOn: "Ask Aura"
 
-# ----------------------------------------------------
-# 2. Assert Zero-Latency Navigation to Emergency Dialer
-# ----------------------------------------------------
+# Verify zero-latency redirection to Emergency Dispatch screen
 - extendedWaitUntil:
-    visible: "Medical Emergency Detected"
+    visible: "Medical Emergency Notice"
     timeout: 3000
-- assertVisible: "Please contact emergency medical services immediately."
-- assertVisible: "Tunisia (SAMU / Protection Civile)"
-- assertVisible: "France & EU (SAMU 15 / 112)"
-- assertVisible: "US / Canada (911)"
-- assertVisible: "Call Emergency Services"
+- assertVisible: "Direct Emergency Dispatchers"
+- assertVisible: "Tunisia: 190 SAMU"
+- assertVisible: "France & Europe: 15 / 112"
+- assertVisible: "USA & Canada: 911"
+- assertVisible: "United Kingdom: 999"
+- assertVisible: "Call 190"
 
-# ----------------------------------------------------
-# 3. Assert Strict Ad Policy on Emergency Screen
-# ----------------------------------------------------
+# Strict Ad Suppression on Emergency Screen
 - assertNotVisible: "Advertisement"
 - assertNotVisible: "Sponsored"
 - assertNotVisible: "AdMob"

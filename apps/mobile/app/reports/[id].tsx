@@ -149,7 +149,7 @@ export default function ReportDetailScreen() {
       }
     } catch (err: any) {
       setTrendSeries([]);
-      setTrendsError(err?.message || 'Unable to load biomarker trends.');
+      setTrendsError(err?.message || t('reportModal.trendsErr'));
     } finally {
       setLoadingTrends(false);
     }
@@ -186,7 +186,7 @@ export default function ReportDetailScreen() {
     if (!editingMarker) return;
     const numVal = parseFloat(editValue);
     if (isNaN(numVal)) {
-      setEditError('Please enter a valid numeric value.');
+      setEditError(t('reportModal.invalidNumberErr'));
       return;
     }
     const lowNum = editRefLow.trim() ? parseFloat(editRefLow) : editingMarker.ref_low;
@@ -195,14 +195,14 @@ export default function ReportDetailScreen() {
       (editRefLow.trim() && isNaN(Number(lowNum))) ||
       (editRefHigh.trim() && isNaN(Number(highNum)))
     ) {
-      setEditError('Reference bounds must be valid numbers.');
+      setEditError(t('reportModal.invalidBoundsErr'));
       return;
     }
 
     setSavingEdit(true);
     setEditError(null);
     try {
-      const updated = await apiClient.request<BiomarkerItem>(
+      await apiClient.request<BiomarkerItem>(
         `/v1/reports/${id}/results/${editingMarker.id}`,
         {
           method: 'PATCH',
@@ -218,7 +218,7 @@ export default function ReportDetailScreen() {
       setEditingMarker(null);
       await loadReport();
     } catch (err: any) {
-      setEditError(err?.message || 'Failed to save biomarker calibration.');
+      setEditError(err?.message || t('reportModal.saveEditErr'));
     } finally {
       setSavingEdit(false);
     }
@@ -616,13 +616,13 @@ export default function ReportDetailScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Edit {editingMarker?.marker_name}</Text>
+              <Text style={styles.modalTitle}>{t('reportModal.editTitlePrefix')} {editingMarker?.marker_name}</Text>
               <TouchableOpacity onPress={() => setEditingMarker(null)}>
                 <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>
-              Calibrate value, measurement unit, or lab reference interval.
+              {t('reportModal.editSubtitle')}
             </Text>
 
             {editError && (
@@ -633,7 +633,7 @@ export default function ReportDetailScreen() {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalLabel}>Numeric Value</Text>
+                <Text style={styles.modalLabel}>{t('reportModal.numericValueLabel')}</Text>
                 <TextInput
                   style={styles.modalInput}
                   value={editValue}
@@ -642,14 +642,14 @@ export default function ReportDetailScreen() {
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalLabel}>Unit</Text>
+                <Text style={styles.modalLabel}>{t('reportModal.unitLabel')}</Text>
                 <TextInput style={styles.modalInput} value={editUnit} onChangeText={setEditUnit} />
               </View>
             </View>
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalLabel}>Ref Low</Text>
+                <Text style={styles.modalLabel}>{t('reportModal.refLowLabel')}</Text>
                 <TextInput
                   style={styles.modalInput}
                   value={editRefLow}
@@ -658,7 +658,7 @@ export default function ReportDetailScreen() {
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalLabel}>Ref High</Text>
+                <Text style={styles.modalLabel}>{t('reportModal.refHighLabel')}</Text>
                 <TextInput
                   style={styles.modalInput}
                   value={editRefHigh}
@@ -673,7 +673,7 @@ export default function ReportDetailScreen() {
                 style={styles.modalCancelBtn}
                 onPress={() => setEditingMarker(null)}
               >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalSaveBtn}
@@ -681,7 +681,7 @@ export default function ReportDetailScreen() {
                 disabled={savingEdit}
               >
                 <Text style={styles.modalSaveText}>
-                  {savingEdit ? 'Saving...' : 'Save Calibration'}
+                  {savingEdit ? t('reportModal.savingText') : t('reportExtra.saveCalibration')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -696,14 +696,14 @@ export default function ReportDetailScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <AuraIcon name="trending-up" size={18} color="#0D9488" strokeWidth={2.2} />
-                <Text style={styles.modalTitle}>Longitudinal Biomarker Trends</Text>
+                <Text style={styles.modalTitle}>{t('reportModal.trendsTitle')}</Text>
               </View>
               <TouchableOpacity onPress={() => setShowTrendsModal(false)}>
                 <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>
-              Track progression against the shaded green Functional Optimal target zone.
+              {t('reportModal.trendsSub')}
             </Text>
 
             {loadingTrends ? (
@@ -719,7 +719,7 @@ export default function ReportDetailScreen() {
             ) : trendSeries.length === 0 ? (
               <View style={{ padding: 24, alignItems: 'center' }}>
                 <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center' }}>
-                  No historical biomarker series logged yet. Upload or log blood panels over time to visualize progression here.
+                  {t('reportModal.trendsEmpty')}
                 </Text>
               </View>
             ) : (
@@ -849,7 +849,7 @@ export default function ReportDetailScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <AuraIcon name="file-text" size={20} color="#0D9488" strokeWidth={2.2} />
-                <Text style={styles.modalTitle}>Physician Lab Summary</Text>
+                <Text style={styles.modalTitle}>{t('reportModal.doctorSheetTitle')}</Text>
               </View>
               <TouchableOpacity onPress={() => setShowDoctorModal(false)}>
                 <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
@@ -857,27 +857,27 @@ export default function ReportDetailScreen() {
             </View>
 
             <Text style={styles.modalSub}>
-              Clinical summary formatted for review during your medical appointment.
+              {t('reportModal.doctorSheetSub')}
             </Text>
 
             {copiedBanner && (
               <View style={styles.copiedToast}>
                 <AuraIcon name="check-circle" size={14} color="#15803D" strokeWidth={2.2} />
-                <Text style={styles.copiedToastText}>Lab summary copied cleanly.</Text>
+                <Text style={styles.copiedToastText}>{t('reportModal.copiedBanner')}</Text>
               </View>
             )}
 
             <ScrollView style={{ maxHeight: 300, marginBottom: 16 }}>
               <View style={styles.summaryBox}>
-                <Text style={styles.summaryLabel}>PANEL OVERVIEW</Text>
+                <Text style={styles.summaryLabel}>{t('reportModal.panelOverviewHead')}</Text>
                 <Text style={styles.summaryText}>
-                  Date: {report?.report_date} • {totalCount} Markers ({attentionCount} Needs Focus,{' '}
-                  {optimalCount} Optimal)
+                  {t('reportExtra.reportDate')} {report?.report_date} • {totalCount} {t('reportModal.markersWord')} ({attentionCount} {t('reportExtra.needsFocus')},{' '}
+                  {optimalCount} {t('reportModal.optimalWord')})
                 </Text>
               </View>
 
               <View style={styles.summaryBox}>
-                <Text style={styles.summaryLabel}>ALL BIOMARKERS ({rangeMode.toUpperCase()})</Text>
+                <Text style={styles.summaryLabel}>{t('reportModal.allBiomarkersHead')} ({rangeMode.toUpperCase()})</Text>
                 {report?.results.map((m, i) => {
                   const st = getDisplayStatus(m);
                   return (
@@ -889,7 +889,7 @@ export default function ReportDetailScreen() {
               </View>
 
               <View style={styles.summaryBox}>
-                <Text style={styles.summaryLabel}>QUESTIONS TO ASK</Text>
+                <Text style={styles.summaryLabel}>{t('reportModal.questionsToAskHead')}</Text>
                 {(report?.raw_extraction.questions_for_doctor || []).map((q, i) => (
                   <Text key={i} style={styles.summaryText}>
                     {i + 1}. {q}
@@ -900,11 +900,11 @@ export default function ReportDetailScreen() {
 
             <View style={styles.modalBtnRow}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={handleCopySummary}>
-                <Text style={styles.modalCancelText}>Copy Summary</Text>
+                <Text style={styles.modalCancelText}>{t('reportModal.copySummaryBtn')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalSaveBtn} onPress={handlePrintSummary}>
                 <AuraIcon name="printer" size={14} color="#FFFFFF" strokeWidth={2.2} />
-                <Text style={styles.modalSaveText}>Print / Share</Text>
+                <Text style={styles.modalSaveText}>{t('reportModal.printShareBtn')}</Text>
               </TouchableOpacity>
             </View>
           </View>

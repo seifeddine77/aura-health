@@ -38,7 +38,7 @@ export default function HomeScreen() {
   const meridianInfo = getActiveMeridianInfo(now, i18n.language);
 
   // Live pulse stats
-  const [quotaLabel, setQuotaLabel] = useState('5 / 5 Today');
+  const [quotaLabel, setQuotaLabel] = useState(() => `5 / 5 ${t('home.todayUnit')}`);
   const [isPremium, setIsPremium] = useState(false);
   const [streakDays, setStreakDays] = useState(0);
   const [loggedToday, setLoggedToday] = useState(false);
@@ -59,7 +59,7 @@ export default function HomeScreen() {
 
   const loadDashboardData = useCallback(async () => {
     if (!isAuthenticated) {
-      setQuotaLabel('Sign in required');
+      setQuotaLabel(t('home.signInRequired'));
       setStreakDays(0);
       setLoggedToday(false);
       setLatestReportId(null);
@@ -77,11 +77,11 @@ export default function HomeScreen() {
         setIsPremium(prem);
         setPremiumStatus(prem);
         if (prem) {
-          setQuotaLabel('Unlimited');
+          setQuotaLabel(t('home.unlimited'));
         } else {
           const rem = quotas.messages_remaining_today ?? 5;
           const lim = quotas.messages_limit_today ?? 5;
-          setQuotaLabel(`${rem} / ${lim} Today`);
+          setQuotaLabel(`${rem} / ${lim} ${t('home.todayUnit')}`);
         }
       }
     } catch (err: any) {
@@ -89,7 +89,7 @@ export default function HomeScreen() {
         logout();
         return;
       }
-      setSyncError('Unable to refresh live quotas from server.');
+      setSyncError(t('homeExtra.syncQuotaErr'));
     }
 
     try {
@@ -104,7 +104,7 @@ export default function HomeScreen() {
       }
     } catch (err: any) {
       if (err?.status !== 401) {
-        setSyncError((prev) => prev || 'Unable to synchronize daily check-in streak.');
+        setSyncError((prev) => prev || t('homeExtra.syncCheckinErr'));
       }
     }
 
@@ -123,10 +123,10 @@ export default function HomeScreen() {
       }
     } catch (err: any) {
       if (err?.status !== 401) {
-        setSyncError((prev) => prev || 'Unable to check latest lab panel status.');
+        setSyncError((prev) => prev || t('homeExtra.syncLabsErr'));
       }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -205,7 +205,7 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.brandTitle}>AuraHealth</Text>
-              <Text style={styles.brandTagline}>Integrative Health Intelligence</Text>
+              <Text style={styles.brandTagline}>{t('homeExtra.tagline')}</Text>
             </View>
           </View>
 
@@ -225,7 +225,7 @@ export default function HomeScreen() {
               activeOpacity={0.8}
             >
               <AuraIcon name="log-in" size={14} color="#FFFFFF" strokeWidth={2.2} />
-              <Text style={styles.signInPillText}>Sign In</Text>
+              <Text style={styles.signInPillText}>{t('homeExtra.signInBtn')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -234,7 +234,7 @@ export default function HomeScreen() {
         <View style={styles.disclaimerBanner}>
           <AuraIcon name="shield-check" size={14} color="#0D9488" strokeWidth={2} />
           <Text style={styles.disclaimerText}>
-            Educational health intelligence combining Functional Medicine & TCM. Non-diagnostic and non-prescriptive.
+            {t('homeExtra.disclaimerBanner')}
           </Text>
         </View>
 
@@ -263,7 +263,7 @@ export default function HomeScreen() {
               <Text style={styles.pulseLabel}>{t('home.aiQuotas').toUpperCase()}</Text>
             </View>
             <Text style={styles.pulseValue}>{quotaLabel}</Text>
-            <Text style={styles.pulseAction}>{isPremium ? t('home.unlimited') : 'Upgrade'}</Text>
+            <Text style={styles.pulseAction}>{isPremium ? t('home.unlimited') : t('homeExtra.upgradeAction')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -311,7 +311,7 @@ export default function HomeScreen() {
               <AuraIcon name="flame" size={14} color="#059669" strokeWidth={2.2} />
               <Text style={styles.pulseLabel}>{t('home.checkIn').toUpperCase()}</Text>
             </View>
-            <Text style={styles.pulseValue}>{streakDays}d</Text>
+            <Text style={styles.pulseValue}>{streakDays}{t('toolsExtra.streakUnit')}</Text>
             <Text style={styles.pulseAction}>
               {loggedToday ? t('home.todayDone') : t('home.logToday')}
             </Text>
@@ -324,7 +324,7 @@ export default function HomeScreen() {
             <View style={styles.attachedPillRow}>
               <View style={styles.attachedPill}>
                 <AuraIcon name="clipboard" size={12} color="#0F766E" strokeWidth={2.2} />
-                <Text style={styles.attachedPillText}>Attached: {selectedPanel.title}</Text>
+                <Text style={styles.attachedPillText}>{t('homeExtra.attachedPrefix')}: {selectedPanel.title}</Text>
                 <TouchableOpacity onPress={() => setSelectedPanel(null)}>
                   <AuraIcon name="x" size={13} color="#0F766E" strokeWidth={2.4} />
                 </TouchableOpacity>
@@ -363,7 +363,7 @@ export default function HomeScreen() {
             >
               <AuraIcon name="clipboard" size={15} color="#0D9488" strokeWidth={2} />
               <Text style={styles.attachReportText}>
-                {selectedPanel ? 'Change Lab Panel' : 'Attach Lab Panel'}
+                {selectedPanel ? t('homeExtra.changePanel') : t('homeExtra.attachPanel')}
               </Text>
             </TouchableOpacity>
 
@@ -373,7 +373,7 @@ export default function HomeScreen() {
               disabled={!question.trim()}
               activeOpacity={0.85}
             >
-              <Text style={styles.consultBtnText}>Ask Aura</Text>
+              <Text style={styles.consultBtnText}>{t('homeExtra.askAuraBtn')}</Text>
               <AuraIcon name="send" size={14} color="#FFFFFF" strokeWidth={2.2} />
             </TouchableOpacity>
           </View>
@@ -389,7 +389,7 @@ export default function HomeScreen() {
             <View style={styles.meridianLivePill}>
               <View style={styles.liveDot} />
               <Text style={styles.meridianLiveText}>
-                LIVE ORGAN CLOCK • {meridianInfo.formattedTime}
+                {t('homeExtra.liveOrganPrefix')} • {meridianInfo.formattedTime}
               </Text>
             </View>
             <View
@@ -402,7 +402,7 @@ export default function HomeScreen() {
               ]}
             >
               <Text style={[styles.elementTagText, { color: meridianInfo.current.elementColor }]}>
-                {meridianInfo.current.element} Element
+                {meridianInfo.current.elementLabel || meridianInfo.current.element} {t('homeExtra.elementSuffix')}
               </Text>
             </View>
           </View>
@@ -410,13 +410,13 @@ export default function HomeScreen() {
           <View style={styles.meridianBodyRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.meridianTitle}>
-                {meridianInfo.current.organ} Window ({meridianInfo.current.timeRange})
+                {meridianInfo.current.organ} {t('homeExtra.windowSuffix')} ({meridianInfo.current.timeRange})
               </Text>
               <Text style={styles.meridianSub}>{meridianInfo.current.headline}</Text>
             </View>
             <View style={styles.meridianOpenBtn}>
               <AuraIcon name="clock" size={16} color="#0D9488" strokeWidth={2.2} />
-              <Text style={styles.meridianOpenText}>Explore</Text>
+              <Text style={styles.meridianOpenText}>{t('homeExtra.exploreBtn')}</Text>
             </View>
           </View>
 
@@ -433,7 +433,7 @@ export default function HomeScreen() {
               />
             </View>
             <Text style={styles.shiftCountdown}>
-              Next: {meridianInfo.next.organ} in {formatCountdown(meridianInfo.minutesRemaining)}
+              {t('homeExtra.nextPrefix')}: {meridianInfo.next.organ} {t('homeExtra.inWord')} {formatCountdown(meridianInfo.minutesRemaining)}
             </Text>
           </View>
         </TouchableOpacity>
@@ -452,11 +452,11 @@ export default function HomeScreen() {
             <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
               <AuraIcon name="compass" size={22} color="#D97706" strokeWidth={2} />
             </View>
-            <Text style={styles.actionCardTitle}>TCM Constitution</Text>
+            <Text style={styles.actionCardTitle}>{t('home.constitution')}</Text>
             <Text style={styles.actionCardSub} numberOfLines={2}>
               {savedConstitution
-                ? `Saved: ${savedConstitution}`
-                : 'Take 9-axis holistic constitutional quiz'}
+                ? `${t('homeExtra.savedPrefix')}: ${savedConstitution}`
+                : t('homeExtra.constitutionQuizSub')}
             </Text>
           </TouchableOpacity>
 
@@ -468,9 +468,9 @@ export default function HomeScreen() {
             <View style={[styles.actionIconBox, { backgroundColor: '#EDE9FE' }]}>
               <AuraIcon name="clock" size={22} color="#7C3AED" strokeWidth={2} />
             </View>
-            <Text style={styles.actionCardTitle}>24h Organ Clock</Text>
+            <Text style={styles.actionCardTitle}>{t('home.organClock')}</Text>
             <Text style={styles.actionCardSub}>
-              Circadian hormones, acupressure & meal windows
+              {t('homeExtra.organClockSub')}
             </Text>
           </TouchableOpacity>
 
@@ -482,9 +482,9 @@ export default function HomeScreen() {
             <View style={[styles.actionIconBox, { backgroundColor: '#DCFCE7' }]}>
               <AuraIcon name="trending-up" size={22} color="#059669" strokeWidth={2} />
             </View>
-            <Text style={styles.actionCardTitle}>Daily Check-In</Text>
+            <Text style={styles.actionCardTitle}>{t('homeExtra.dailyCheckIn')}</Text>
             <Text style={styles.actionCardSub}>
-              Track energy, sleep, digestion & live patterns
+              {t('homeExtra.dailyCheckInSub')}
             </Text>
           </TouchableOpacity>
 
@@ -496,25 +496,25 @@ export default function HomeScreen() {
             <View style={[styles.actionIconBox, { backgroundColor: '#F0FDFA' }]}>
               <AuraIcon name="microscope" size={22} color="#0D9488" strokeWidth={2} />
             </View>
-            <Text style={styles.actionCardTitle}>Lab Biomarkers</Text>
+            <Text style={styles.actionCardTitle}>{t('homeExtra.labBiomarkers')}</Text>
             <Text style={styles.actionCardSub}>
-              Upload blood tests or paste manual markers
+              {t('homeExtra.labBiomarkersSub')}
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Suggested Inquiries */}
         <View style={[styles.sectionHeadingRow, { marginTop: 22 }]}>
-          <Text style={styles.sectionHeading}>One-Tap Inquiries</Text>
-          <Text style={styles.sectionSubHeading}>Synthesize Functional + TCM insights</Text>
+          <Text style={styles.sectionHeading}>{t('homeExtra.inquiriesTitle')}</Text>
+          <Text style={styles.sectionSubHeading}>{t('homeExtra.inquiriesSub')}</Text>
         </View>
 
         <View style={styles.chipGrid}>
           {[
-            { title: 'How do Ferritin reserves and TSH interact for morning energy?', icon: 'zap' as const },
-            { title: 'Why do I wake up at 3am with racing thoughts?', icon: 'moon' as const },
-            { title: 'Integrative solutions for post-meal bloating & brain fog', icon: 'compass' as const },
-            { title: 'Vitamin D3 + K2 & magnesium cofactors for immunity', icon: 'sparkles' as const },
+            { title: t('homeExtra.inquiry1'), icon: 'zap' as const },
+            { title: t('homeExtra.inquiry2'), icon: 'moon' as const },
+            { title: t('homeExtra.inquiry3'), icon: 'compass' as const },
+            { title: t('homeExtra.inquiry4'), icon: 'sparkles' as const },
           ].map((chip, idx) => (
             <TouchableOpacity
               key={idx}
@@ -539,8 +539,8 @@ export default function HomeScreen() {
             <AuraIcon name="alert-triangle" size={18} color="#DC2626" strokeWidth={2.2} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.emergencyTitle}>In Urgent Medical Distress?</Text>
-            <Text style={styles.emergencySub}>Immediate access to emergency medical numbers</Text>
+            <Text style={styles.emergencyTitle}>{t('homeExtra.emergencyTitle')}</Text>
+            <Text style={styles.emergencySub}>{t('homeExtra.emergencySub')}</Text>
           </View>
           <AuraIcon name="arrow-right" size={18} color="#DC2626" strokeWidth={2.2} />
         </TouchableOpacity>
@@ -553,13 +553,13 @@ export default function HomeScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Attach Lab Panel to Inquiry</Text>
+              <Text style={styles.modalTitle}>{t('homeExtra.attachModalTitle')}</Text>
               <TouchableOpacity onPress={() => setShowAttachModal(false)}>
                 <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>
-              Aura will cross-reference exact biomarker values when answering your question.
+              {t('homeExtra.attachModalSub')}
             </Text>
 
             {loadingPanels ? (
@@ -569,7 +569,7 @@ export default function HomeScreen() {
             ) : panelChoices.length === 0 ? (
               <View style={{ padding: 16, alignItems: 'center', gap: 10 }}>
                 <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 19 }}>
-                  You have no saved lab panels yet. Upload a PDF/CSV lab file or enter markers manually first.
+                  {t('homeExtra.attachModalEmpty')}
                 </Text>
                 <TouchableOpacity
                   style={{
@@ -584,7 +584,7 @@ export default function HomeScreen() {
                   }}
                 >
                   <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
-                    Go to Lab Reports
+                    {t('homeExtra.uploadPanelBtn')}
                   </Text>
                 </TouchableOpacity>
               </View>

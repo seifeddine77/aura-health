@@ -89,7 +89,7 @@ export default function OnboardingScreen() {
           <View style={styles.card}>
             <View style={styles.badgePill}>
               <AuraIcon name="leaf" size={14} color="#0F766E" strokeWidth={2.2} />
-              <Text style={styles.badgeText}>AuraHealth Integrative AI</Text>
+              <Text style={styles.badgeText}>{t('onboardingExtra.badgeIntegrative')}</Text>
             </View>
             <Text style={styles.title}>{t('onboarding.step1Title')}</Text>
             <Text style={styles.description}>{t('onboarding.step1Desc')}</Text>
@@ -99,9 +99,9 @@ export default function OnboardingScreen() {
                 <AuraIcon name="sparkles" size={18} color="#0D9488" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.featureTitle}>Dual Clinical Perspective</Text>
+                <Text style={styles.featureTitle}>{t('onboardingExtra.feat1Title')}</Text>
                 <Text style={styles.featureText}>
-                  Modern Functional Medicine biochemical root causes paired with Traditional Chinese Medicine (TCM) energetics.
+                  {t('onboardingExtra.feat1Desc')}
                 </Text>
               </View>
             </View>
@@ -111,9 +111,9 @@ export default function OnboardingScreen() {
                 <AuraIcon name="activity" size={18} color="#0D9488" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.featureTitle}>Optimal vs Standard Ranges</Text>
+                <Text style={styles.featureTitle}>{t('onboardingExtra.feat2Title')}</Text>
                 <Text style={styles.featureText}>
-                  Visualize lab biomarkers on dual Functional Optimal and Conventional lab reference spectra.
+                  {t('onboardingExtra.feat2Desc')}
                 </Text>
               </View>
             </View>
@@ -123,9 +123,9 @@ export default function OnboardingScreen() {
                 <AuraIcon name="clock" size={18} color="#0D9488" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.featureTitle}>TCM Organ Clock & Constitution</Text>
+                <Text style={styles.featureTitle}>{t('onboardingExtra.feat3Title')}</Text>
                 <Text style={styles.featureText}>
-                  Track daily circadian meridian windows and build personalized root-cause habits.
+                  {t('onboardingExtra.feat3Desc')}
                 </Text>
               </View>
             </View>
@@ -137,7 +137,7 @@ export default function OnboardingScreen() {
           <View style={styles.card}>
             <View style={[styles.badgePill, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
               <AuraIcon name="alert-triangle" size={14} color="#DC2626" strokeWidth={2.2} />
-              <Text style={[styles.badgeText, { color: '#B91C1C' }]}>Clinical Safety Boundary</Text>
+              <Text style={[styles.badgeText, { color: '#B91C1C' }]}>{t('onboardingExtra.badgeSafety')}</Text>
             </View>
             <Text style={styles.title}>{t('onboarding.step2Title')}</Text>
             <Text style={styles.description}>{t('onboarding.step2Desc')}</Text>
@@ -162,7 +162,7 @@ export default function OnboardingScreen() {
           <View style={styles.card}>
             <View style={[styles.badgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
               <AuraIcon name="shield-check" size={14} color="#059669" strokeWidth={2.2} />
-              <Text style={[styles.badgeText, { color: '#15803D' }]}>GDPR Data Sovereignty</Text>
+              <Text style={[styles.badgeText, { color: '#15803D' }]}>{t('onboardingExtra.badgeGdpr')}</Text>
             </View>
             <Text style={styles.title}>{t('onboarding.step3Title')}</Text>
             <Text style={styles.description}>{t('onboarding.step3Desc')}</Text>
@@ -196,7 +196,7 @@ export default function OnboardingScreen() {
           activeOpacity={0.85}
         >
           <Text style={styles.continueButtonText}>
-            {step === 3 ? 'Enter AuraHealth' : 'Continue'}
+            {step === 3 ? t('onboardingExtra.enterBtn') : t('common.continue')}
           </Text>
           <AuraIcon name="arrow-right" size={16} color="#FFFFFF" strokeWidth={2.2} />
         </TouchableOpacity>

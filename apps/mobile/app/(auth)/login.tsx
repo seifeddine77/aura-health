@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -52,11 +53,11 @@ export default function LoginScreen() {
     clearError();
 
     if (!email.trim() || !email.includes('@')) {
-      setLocalError('Please enter a valid email address.');
+      setLocalError(t('auth.invalidEmailErr'));
       return;
     }
     if (!password || password.length < 6) {
-      setLocalError('Password must be at least 6 characters.');
+      setLocalError(t('auth.shortPasswordErr'));
       return;
     }
 
@@ -83,6 +84,13 @@ export default function LoginScreen() {
         window.location.href = oauthUrl;
         return;
       }
+      try {
+        await Linking.openURL(oauthUrl);
+        return;
+      } catch {
+        setLocalError(t('auth.oauthOpenErr'));
+        return;
+      }
     }
 
     if (ENV.ENABLE_DEMO_MODE && ENV.SOCIAL_DEMO_DOMAIN) {
@@ -96,7 +104,9 @@ export default function LoginScreen() {
     }
 
     setLocalError(
-      `${provider === 'google' ? 'Google' : 'Apple'} OAuth requires EXPO_PUBLIC_SUPABASE_URL & provider client IDs in environment configuration. Please sign in or create an account with email below.`
+      t('auth.oauthConfigRequired', {
+        provider: provider === 'google' ? 'Google' : 'Apple',
+      })
     );
   };
 

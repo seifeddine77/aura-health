@@ -8,7 +8,11 @@ from typing import Optional, Dict, Any
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from app.core.config import settings
+from app.core.database import get_db
+from app.models.user import User
 
 # Configure logger without sensitive PII
 logger = logging.getLogger("aurahealth.security")
@@ -126,10 +130,10 @@ def decode_access_token(token: str) -> Dict[str, Any]:
         )
 
 
-async def get_current_user_id(
+async def get_verified_token_user_id(
     auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
 ) -> uuid.UUID:
-    """Dependency returning the verified user UUID from the Bearer token."""
+    """Validate Bearer JWT signature/expiration and return subject UUID without querying DB."""
     if not auth or not auth.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -143,6 +147,7 @@ async def get_current_user_id(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Malformed token: subject missing.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     try:
@@ -151,7 +156,29 @@ async def get_current_user_id(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Malformed token: invalid subject UUID.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+async def get_current_user_id(
+    auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
+    db: Optional[Session] = Depends(get_db),
+) -> uuid.UUID:
+    """Verify Bearer JWT AND confirm the user account still exists and is active in DB."""
+    user_uuid = await get_verified_token_user_id(auth=auth)
+
+    if db is not None:
+        row = db.execute(
+            select(User.id, User.deleted_at).where(User.id == user_uuid)
+        ).first()
+        if not row or row[1] is not None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User account does not exist or has been deactivated.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    return user_uuid
 
 
 def sanitize_log_payload(data: Dict[str, Any]) -> Dict[str, Any]:

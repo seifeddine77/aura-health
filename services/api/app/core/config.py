@@ -113,6 +113,21 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() == "production"
 
+    def validate_runtime_security(self) -> None:
+        """Enforce non-default cryptographic secrets in production environments."""
+        if not self.is_production:
+            return
+        if (
+            self.SUPABASE_JWT_SECRET == "dev-supabase-jwt-secret-for-local-testing-purposes-32chars"
+            or len(self.SUPABASE_JWT_SECRET.strip()) < 32
+        ):
+            raise RuntimeError("SUPABASE_JWT_SECRET must be replaced with a >=32-char secret in production.")
+        if (
+            self.ENCRYPTION_SECRET_KEY == "aurahealth-super-secret-key-32b!"
+            or len(self.ENCRYPTION_SECRET_KEY.strip()) < 32
+        ):
+            raise RuntimeError("ENCRYPTION_SECRET_KEY must be replaced with a >=32-char key in production.")
+
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

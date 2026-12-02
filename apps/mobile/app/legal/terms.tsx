@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, SafeAreaView, TouchableOpacity, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Colors } from '../../src/theme/colors';
 import { Typography } from '../../src/theme/typography';
 import { LEGAL_POLICY } from '../../src/config/constants';
 import AuraIcon from '../../src/components/AuraIcon';
 
 export default function TermsOfServiceScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
 
   return (
@@ -14,60 +16,40 @@ export default function TermsOfServiceScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.75}>
           <AuraIcon name="arrow-left" size={16} color={Colors.primaryDark} strokeWidth={2.2} />
-          <Text style={styles.backBtnText}>Back</Text>
+          <Text style={styles.backBtnText}>{t('common.back')}</Text>
         </TouchableOpacity>
 
-        <Text style={[Typography.h1, styles.title]}>Terms of Service</Text>
+        <Text style={[Typography.h1, styles.title]}>{t('legal.termsTitle')}</Text>
         <Text style={styles.effectiveDate}>
-          Effective Date: {LEGAL_POLICY.EFFECTIVE_DATE} • Policy v{LEGAL_POLICY.POLICY_VERSION}
+          {t('legal.effectiveLabel')}: {LEGAL_POLICY.EFFECTIVE_DATE} • {t('legal.policyWord')} v{LEGAL_POLICY.POLICY_VERSION}
         </Text>
 
         <View style={styles.alertBox}>
           <View style={styles.alertTitleRow}>
             <AuraIcon name="alert-triangle" size={18} color="#B45309" strokeWidth={2.2} />
-            <Text style={styles.alertTitle}>Essential Medical Disclaimer</Text>
+            <Text style={styles.alertTitle}>{t('legal.disclaimerBoxTitle')}</Text>
           </View>
-          <Text style={styles.alertText}>
-            AuraHealth is an informational and educational wellness assistant. It is NOT a medical device
-            under EU MDR (Regulation 2017/745) or FDA regulations. It does NOT diagnose diseases, prescribe medications,
-            or formulate clinical treatment plans.
-          </Text>
+          <Text style={styles.alertText}>{t('legal.disclaimerBoxBody')}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={[Typography.h3, styles.sectionTitle]}>1. No Medical Advice or Doctor-Patient Relationship</Text>
-          <Text style={[Typography.body, styles.text]}>
-            Use of AuraHealth does not establish a doctor-patient relationship. All generated responses,
-            biomarker explanations, and suggestions are intended exclusively to support, rather than replace,
-            the relationship between you and your licensed healthcare providers.
-          </Text>
+          <Text style={[Typography.h3, styles.sectionTitle]}>{t('legal.t1Title')}</Text>
+          <Text style={[Typography.body, styles.text]}>{t('legal.t1Body')}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={[Typography.h3, styles.sectionTitle]}>2. Emergency Situations</Text>
-          <Text style={[Typography.body, styles.text]}>
-            Do NOT use AuraHealth in medical emergencies. If you believe you or someone with you may have a medical emergency,
-            call local emergency services (190 / 198 in Tunisia, 15 / 112 in France, 911 in the US, 999 in the UK)
-            or go to the nearest emergency room immediately.
-          </Text>
+          <Text style={[Typography.h3, styles.sectionTitle]}>{t('legal.t2Title')}</Text>
+          <Text style={[Typography.body, styles.text]}>{t('legal.t2Body')}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={[Typography.h3, styles.sectionTitle]}>3. Traditional Chinese Medicine (TCM) Perspectives</Text>
-          <Text style={[Typography.body, styles.text]}>
-            Perspectives grounded in Traditional Chinese Medicine (TCM) or holistic traditions are provided solely
-            as complementary, historical wellness perspectives. They are not asserted to possess pharmaceutical or
-            clinical curative equivalence under modern clinical trial standards.
-          </Text>
+          <Text style={[Typography.h3, styles.sectionTitle]}>{t('legal.t3Title')}</Text>
+          <Text style={[Typography.body, styles.text]}>{t('legal.t3Body')}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={[Typography.h3, styles.sectionTitle]}>4. Subscriptions & Billing</Text>
-          <Text style={[Typography.body, styles.text]}>
-            Premium features are billed on a recurring monthly or annual basis via Apple App Store or Google Play.
-            You may cancel at any time through your device store settings. Cancellations take effect at the end
-            of the current billing period.
-          </Text>
+          <Text style={[Typography.h3, styles.sectionTitle]}>{t('legal.t4Title')}</Text>
+          <Text style={[Typography.body, styles.text]}>{t('legal.t4Body')}</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

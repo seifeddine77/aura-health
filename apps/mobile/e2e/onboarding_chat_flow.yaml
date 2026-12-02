@@ -1,7 +1,7 @@
 # Maestro E2E Test Suite: User Onboarding & Gated Chat Flow
-# Target App: com.aurahealth.app (AuraHealth iOS & Android)
+# Target App: ai.aurahealth.app (AuraHealth iOS & Android)
 
-appId: com.aurahealth.app
+appId: ai.aurahealth.app
 ---
 - launchApp:
     clearState: true
@@ -9,58 +9,50 @@ appId: com.aurahealth.app
 # ----------------------------------------------------
 # 1. Onboarding Step 1: Value Proposition
 # ----------------------------------------------------
-- assertVisible: "AuraHealth"
-- assertVisible: "Your Integrative Health Companion"
-- assertVisible: "Dual Perspective"
-- assertVisible: "Clear Lab Explanations"
+- assertVisible: "Integrative Health Intelligence"
+- assertVisible: "Dual Clinical Perspective"
+- assertVisible: "Optimal vs Standard Ranges"
 - tapOn: "Continue"
 
 # ----------------------------------------------------
 # 2. Onboarding Step 2: Mandatory Medical Disclaimer
 # ----------------------------------------------------
-- assertVisible: "Important Safety Policy"
-- assertVisible: "Medical Disclaimer"
-- assertVisible: "I understand that AuraHealth provides general educational information and is not a substitute for clinical medical advice, diagnosis, or treatment."
+- assertVisible: "Clinical Safety Boundary"
+- assertVisible: "Medical Disclaimer & Safety"
+- assertVisible: "I understand and agree that AuraHealth provides health information only and does not replace medical advice."
 
-# Verify button is disabled before accepting disclaimer
-- tapOn:
-    point: "50%,92%" # Bottom button area
-- assertVisible: "Medical Disclaimer" # Remains on step 2
+# Verify Continue remains disabled before consent toggle
+- tapOn: "Continue"
+- assertVisible: "Medical Disclaimer & Safety"
 
 # Toggle disclaimer acceptance switch
-- tapOn:
-    point: "15%,75%" # Tap Switch area or label
+- tapOn: "I understand and agree that AuraHealth provides health information only and does not replace medical advice."
 - tapOn: "Continue"
 
 # ----------------------------------------------------
 # 3. Onboarding Step 3: Explicit Health Data Consent (GDPR Art. 9)
 # ----------------------------------------------------
-- assertVisible: "Privacy & Encryption"
-- assertVisible: "Health Data Consent"
-- assertVisible: "I give my explicit, voluntary consent to process my health queries and profile data strictly to generate personalized health insights."
+- assertVisible: "GDPR Data Sovereignty"
+- assertVisible: "Explicit Health Data Consent"
+- assertVisible: "I explicitly consent to the encrypted processing of my health profile and uploaded documents for personalized educational insights."
 
-# Toggle health data consent switch
-- tapOn:
-    point: "15%,75%"
-- tapOn: "Get Started"
+- tapOn: "I explicitly consent to the encrypted processing of my health profile and uploaded documents for personalized educational insights."
+- tapOn: "Enter AuraHealth"
 
 # ----------------------------------------------------
 # 4. Main App & AI Health Question
 # ----------------------------------------------------
-- assertVisible: "Ask AuraHealth"
-- tapOn: "Ask AuraHealth"
-
-# Type an integrative health question
-- tapOn: "Ask about symptoms, lab results, nutrition..."
+- assertVisible: "AuraHealth"
+- tapOn: "Ask a health question or describe symptoms..."
 - inputText: "What are integrative evidence-based approaches to improve deep sleep and manage mild morning fatigue?"
-- tapOn: "Send"
+- tapOn: "Ask Aura"
 
 # ----------------------------------------------------
 # 5. Assert Structured Non-Diagnostic Response
 # ----------------------------------------------------
 - extendedWaitUntil:
-    visible: "Conventional Context"
+    visible: "Executive Summary"
     timeout: 15000
-- assertVisible: "Integrative Perspectives"
-- assertVisible: "Questions for Your Doctor"
-- assertVisible: "Not medical advice. Consult your doctor."
+- assertVisible: "Modern Biochemical"
+- assertVisible: "Holistic Energetics"
+- assertVisible: "Clinical Dialogue"

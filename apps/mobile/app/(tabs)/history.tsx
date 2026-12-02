@@ -23,12 +23,11 @@ interface ConversationItem {
 }
 
 export default function HistoryScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'mine' | 'cases'>('all');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -38,7 +37,7 @@ export default function HistoryScreen() {
   const loadConversations = useCallback(async () => {
     if (!isAuthenticated) {
       setConversations([]);
-      setErrorMsg('Sign in to view and manage your saved consultation history.');
+      setErrorMsg(t('historyExtra.signInErr'));
       return;
     }
     setLoading(true);
@@ -48,11 +47,11 @@ export default function HistoryScreen() {
       setConversations(Array.isArray(data) ? data : []);
     } catch (err: any) {
       setConversations([]);
-      setErrorMsg(err?.message || 'Unable to load consultation history from server.');
+      setErrorMsg(err?.message || t('historyExtra.loadErr'));
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -69,7 +68,7 @@ export default function HistoryScreen() {
       setConversations((prev) => prev.filter((c) => c.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Could not delete conversation. Please retry.');
+      setErrorMsg(err?.message || t('historyExtra.deleteErr'));
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -106,7 +105,7 @@ export default function HistoryScreen() {
           <AuraIcon name="search" size={16} color="#94A3B8" strokeWidth={2} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search consultations by topic..."
+            placeholder={t('historyExtra.searchPlaceholder')}
             placeholderTextColor="#94A3B8"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -157,7 +156,7 @@ export default function HistoryScreen() {
               activeOpacity={0.85}
             >
               <AuraIcon name="plus" size={14} color="#FFFFFF" strokeWidth={2.5} />
-              <Text style={styles.startBtnText}>Start Consultation</Text>
+              <Text style={styles.startBtnText}>{t('historyExtra.startBtn')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -196,8 +195,14 @@ export default function HistoryScreen() {
                         </Text>
                       </View>
                       <Text style={styles.convDate}>
-                        {isDemo ? 'Reference Case • ' : 'Saved Thread • '}
-                        {new Date(item.updated_at).toLocaleDateString('en-US', {
+                        {isDemo ? `${t('historyExtra.referenceCase')} • ` : `${t('historyExtra.savedThread')} • `}
+                        {new Date(item.updated_at).toLocaleDateString(
+                          i18n.language?.startsWith('fr')
+                            ? 'fr-FR'
+                            : i18n.language?.startsWith('ar')
+                            ? 'ar-TN'
+                            : 'en-US',
+                          {
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',

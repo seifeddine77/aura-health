@@ -11,387 +11,28 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useProfileStore } from '../../src/store/profileStore';
 import { useAuthStore } from '../../src/store/authStore';
 import { apiClient } from '../../src/services/apiClient';
 import { getLocalDateISO } from '../../src/utils/date';
 import AuraIcon from '../../src/components/AuraIcon';
-
-type PatternKey =
-  | 'qi_deficiency'
-  | 'yang_deficiency'
-  | 'yin_deficiency'
-  | 'phlegm_dampness'
-  | 'qi_stagnation'
-  | 'blood_stasis'
-  | 'balanced';
-
-interface QuizOption {
-  label: string;
-  sub: string;
-  scores: Partial<Record<PatternKey, number>>;
-  tongueSwatch?: string;
-}
-
-interface QuizQuestion {
-  id: string;
-  dimension: string;
-  prompt: string;
-  options: QuizOption[];
-}
-
-const QUESTIONS: QuizQuestion[] = [
-  {
-    id: 'energy',
-    dimension: 'Vital Qi & Stamina',
-    prompt: 'How do your energy levels behave throughout a typical day?',
-    options: [
-      {
-        label: 'Steady & resilient from morning to evening',
-        sub: 'Rarely need extra stimulants to function smoothly',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Low morning drive, tired after meals or speech',
-        sub: 'Energy drains rapidly with light physical exertion',
-        scores: { qi_deficiency: 3, phlegm_dampness: 1 },
-      },
-      {
-        label: 'Wired or restless late at night despite tiredness',
-        sub: 'Unwinding feels difficult once stimulated',
-        scores: { yin_deficiency: 2, qi_stagnation: 2 },
-      },
-    ],
-  },
-  {
-    id: 'temperature',
-    dimension: 'Thermal Regulation (Yin / Yang)',
-    prompt: 'What is your natural thermal comfort and extremity warmth?',
-    options: [
-      {
-        label: 'Balanced body warmth in normal temperatures',
-        sub: 'Hands and feet adapt easily to indoor environments',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Frequently cold hands, feet, or lower abdomen',
-        sub: 'Seek warm drinks and extra layers even indoors',
-        scores: { yang_deficiency: 3, qi_deficiency: 1 },
-      },
-      {
-        label: 'Warm palms, soles, or subtle evening flushing',
-        sub: 'Prefer cool environments and feel warmer after sunset',
-        scores: { yin_deficiency: 3 },
-      },
-    ],
-  },
-  {
-    id: 'digestion',
-    dimension: 'Spleen Qi & Digestive Transit',
-    prompt: 'How does your digestion respond 30–90 minutes after eating?',
-    options: [
-      {
-        label: 'Light, settled, and energized post-meal',
-        sub: 'Predictable daily transit without distention',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Bloating, fullness, or post-lunch brain fog',
-        sub: 'Iced/raw foods feel heavy or slow down clarity',
-        scores: { qi_deficiency: 2, phlegm_dampness: 2 },
-      },
-      {
-        label: 'Acid tendency, fluctuating motility under stress',
-        sub: 'Digestion reacts quickly to schedule pressure',
-        scores: { qi_stagnation: 3 },
-      },
-    ],
-  },
-  {
-    id: 'sleep',
-    dimension: 'Circadian Rhythm & Shen',
-    prompt: 'How consistent is your sleep architecture at night?',
-    options: [
-      {
-        label: 'Fall asleep within 20 min and wake refreshed',
-        sub: 'Continuous uninterrupted deep sleep cycles',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Waking between 1 AM and 3 AM with racing thoughts',
-        sub: 'Sigh frequently or feel chest tension before bed',
-        scores: { qi_stagnation: 3, blood_stasis: 1 },
-      },
-      {
-        label: 'Light fragmented sleep with thirst or warm sheets',
-        sub: 'Mind feels active, early dawn restlessness',
-        scores: { yin_deficiency: 3 },
-      },
-    ],
-  },
-  {
-    id: 'fluids',
-    dimension: 'Body Fluids & Heaviness',
-    prompt: 'Do you notice fluid retention or morning sluggishness?',
-    options: [
-      {
-        label: 'Alert within 20 minutes of waking, clear head',
-        sub: 'Muscles feel light and responsive',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Heavy limbs, puffiness, or cloudy morning fog',
-        sub: 'Worse on damp humid days or after sweets/dairy',
-        scores: { phlegm_dampness: 3, qi_deficiency: 1 },
-      },
-      {
-        label: 'Dry skin, dry lips, or dry eyes by afternoon',
-        sub: 'Tend to sip fluids frequently with dryness',
-        scores: { yin_deficiency: 3 },
-      },
-    ],
-  },
-  {
-    id: 'stress',
-    dimension: 'Stress Resilience & Qi Flow',
-    prompt: 'How do emotional or cognitive stressors register physically?',
-    options: [
-      {
-        label: 'Adapt smoothly and recover quickly once resolved',
-        sub: 'Breathing remains deep and unhurried',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Neck/jaw tightness, hypochondriac tension, or PMS flares',
-        sub: 'Mood and energy visibly improve after brisk movement',
-        scores: { qi_stagnation: 3 },
-      },
-      {
-        label: 'Overwhelmed into physical exhaustion or chilliness',
-        sub: 'Stress rapidly depletes morning stamina',
-        scores: { qi_deficiency: 2, yang_deficiency: 2 },
-      },
-    ],
-  },
-  {
-    id: 'circulation',
-    dimension: 'Microcirculation & Recovery',
-    prompt: 'How do skin complexion, bruising, and recovery look?',
-    options: [
-      {
-        label: 'Even natural glow and clean workout recovery',
-        sub: 'Rarely experience localized fixed aches',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Dark under-eye rings, slow bruise healing, or fixed stiffness',
-        sub: 'Dull complexion or cold fingers/toes',
-        scores: { blood_stasis: 3, yang_deficiency: 1 },
-      },
-      {
-        label: 'Pale complexion with occasional orthostatic dizziness',
-        sub: 'Fatigued after heavy cycles or blood loss',
-        scores: { qi_deficiency: 3 },
-      },
-    ],
-  },
-  {
-    id: 'immunity',
-    dimension: 'Defensive Wei Qi & Seasonal Adaptation',
-    prompt: 'How does your body react to seasonal transitions or drafts?',
-    options: [
-      {
-        label: 'Rarely catch seasonal bugs; bounce back swiftly',
-        sub: 'Robust mucosal and skin tolerance',
-        scores: { balanced: 3 },
-      },
-      {
-        label: 'Sensitive to cold wind, spontaneous daytime sweating',
-        sub: 'Long recovery window after minor respiratory colds',
-        scores: { qi_deficiency: 2, yang_deficiency: 2 },
-      },
-      {
-        label: 'Congestion, sinus pressure, or sluggish lymphatic clearance',
-        sub: 'Feels heavier during damp spring/autumn weather',
-        scores: { phlegm_dampness: 3 },
-      },
-    ],
-  },
-  {
-    id: 'tongue',
-    dimension: 'Tongue Observation Helper',
-    prompt: 'Examine your natural morning tongue in daylight before brushing:',
-    options: [
-      {
-        label: 'Fresh rosy pink body with thin clean white coat',
-        sub: 'Supple outline without teeth indentations or cracks',
-        scores: { balanced: 3 },
-        tongueSwatch: '#F48FB1',
-      },
-      {
-        label: 'Pale, slightly puffy body with scalloped side teeth marks',
-        sub: 'Indicates Spleen Qi & metabolic Yang sluggishness',
-        scores: { qi_deficiency: 2, yang_deficiency: 2, phlegm_dampness: 1 },
-        tongueSwatch: '#F8BBD0',
-      },
-      {
-        label: 'Bright red tongue with minimal / scant coating',
-        sub: 'Reflects depleted Yin fluids and mild internal heat',
-        scores: { yin_deficiency: 3 },
-        tongueSwatch: '#E11D48',
-      },
-      {
-        label: 'Slightly purplish hue, dark sublingual veins, or greasy coat',
-        sub: 'Signals Blood circulation stagnation or damp accumulation',
-        scores: { blood_stasis: 2, qi_stagnation: 1, phlegm_dampness: 2 },
-        tongueSwatch: '#9D174D',
-      },
-    ],
-  },
-];
-
-interface ArchetypeProfile {
-  key: PatternKey;
-  title: string;
-  tcmName: string;
-  badgeColor: string;
-  badgeBg: string;
-  summary: string;
-  modernCorrelate: string;
-  tcmStrategy: string;
-  favorFoods: string[];
-  minimizeFoods: string[];
-  acupoints: string;
-  promptQuery: string;
-}
-
-const ARCHETYPES: Record<PatternKey, ArchetypeProfile> = {
-  balanced: {
-    key: 'balanced',
-    title: 'Balanced Harmony (Ping He)',
-    tcmName: 'Smooth Yin-Yang Equilibrium',
-    badgeColor: '#059669',
-    badgeBg: '#DCFCE7',
-    summary:
-      'Your Qi, Blood, thermal regulation, and nervous system recovery show resilient equilibrium.',
-    modernCorrelate:
-      'Aligns with stable glycemic variability, balanced autonomic HRV recovery, robust thyroid deiodination, and low systemic inflammatory tone (hs-CRP).',
-    tcmStrategy:
-      'Maintain seasonal rhythm alignment via the 24h Organ Clock, whole seasonal meals, and 30 minutes of moderate daily movement.',
-    favorFoods: ['Colorful steamed vegetables', 'Wild fish & pasture protein', 'Sprouted grains & berries'],
-    minimizeFoods: ['Ultra-processed sugars', 'Excess late-night eating'],
-    acupoints: 'ST-36 (Zusanli) weekly preventive tonification',
-    promptQuery: 'What preventive functional longevity labs and seasonal TCM habits help maintain a Balanced (Ping He) constitution?',
-  },
-  qi_deficiency: {
-    key: 'qi_deficiency',
-    title: 'Spleen Qi & Mitochondrial Deficit',
-    tcmName: 'Qi Deficiency Pattern (Qi Xu)',
-    badgeColor: '#D97706',
-    badgeBg: '#FEF3C7',
-    summary:
-      'Fatigue intensifies after exertion or meals, signaling reduced digestive energy conversion and cellular stamina.',
-    modernCorrelate:
-      'Strongly parallels depleted intracellular iron stores (Ferritin < 50 ng/mL), subclinical B12/CoQ10 shortfall, mild hypochlorhydria, or low basal mitochondrial ATP turnover.',
-    tcmStrategy:
-      'Tonify Middle Burner Spleen Qi through slow eating, warm cooked foods, and gentle resistance + breathwork without over-exhausting workouts.',
-    favorFoods: ['Warm slow-cooked oats & congee', 'Bone broth, chicken soup, sweet potato', 'Fresh ginger & astragalus root'],
-    minimizeFoods: ['Ice-water & raw salads upon waking', 'Heavy deep-fried or excess refined sugar'],
-    acupoints: 'ST-36 (Zusanli) & CV-6 (Qihai — Sea of Qi)',
-    promptQuery: 'My TCM Constitution points to Spleen Qi Deficiency with fatigue. How do ferritin, B-vitamins, and warm foods rebuild energy?',
-  },
-  yang_deficiency: {
-    key: 'yang_deficiency',
-    title: 'Kidney Yang & Thyroid Warming Deficit',
-    tcmName: 'Yang Deficiency Pattern (Yang Xu)',
-    badgeColor: '#0369A1',
-    badgeBg: '#E0F2FE',
-    summary:
-      'Persistent cold extremities, morning sluggishness, and seeking warmth reflect low metabolic heat output.',
-    modernCorrelate:
-      'Often mirrors upper-range TSH (> 2.5 mIU/L), suboptimal Free T3 cellular signaling, morning cortisol sluggishness, or low iron-dependent thermogenesis.',
-    tcmStrategy:
-      'Protect core lower-back warmth, take dawn sunlight walks, and kindle Yang cleanly with culinary warming spices rather than harsh stimulants.',
-    favorFoods: ['Warm lamb/beef stew with ginger & cinnamon', 'Walnuts, black sesame & roasted root veggies', 'Cardamom & fennel herbal tea'],
-    minimizeFoods: ['Cold iced smoothies & chilled yogurt', 'Raw uncooked crucifers in cold mornings'],
-    acupoints: 'KD-3 (Taixi) & GV-4 (Mingmen — Gate of Vitality)',
-    promptQuery: 'How does Kidney Yang deficiency relate to TSH/Free T3 thyroid thermogenesis and cold hands and feet?',
-  },
-  yin_deficiency: {
-    key: 'yin_deficiency',
-    title: 'Yin Fluid & Autonomic Settling Deficit',
-    tcmName: 'Yin Deficiency Pattern (Yin Xu)',
-    badgeColor: '#E11D48',
-    badgeBg: '#FFE4E6',
-    summary:
-      'Evening restlessness, dryness, and subtle afternoon warmth point to depleted cooling restoration reserves.',
-    modernCorrelate:
-      'Frequently connects to nocturnal sympathetic tone activation, flattened diurnal cortisol downslope, cellular dehydration, or perimenopausal autonomic shifts.',
-    tcmStrategy:
-      'Nourish moist cellular repair before 11 PM, dim harsh evening lighting, and integrate calming slow nasal breathwork.',
-    favorFoods: ['Steamed pears, white fungus, asparagus & avocado', 'Omega-3 flax, wild salmon & sesame seeds', 'Chrysanthemum & goji berry tea'],
-    minimizeFoods: ['Late-afternoon espresso & drying spices (chili)', 'Late-night bright screens'],
-    acupoints: 'KD-6 (Zhaohai) & SP-6 (Sanyinjiao)',
-    promptQuery: 'My assessment highlights Yin Deficiency with evening restlessness and dryness. How do magnesium, electrolytes, and sleep hygiene support Yin?',
-  },
-  phlegm_dampness: {
-    key: 'phlegm_dampness',
-    title: 'Spleen Dampness & Metabolic Sluggishness',
-    tcmName: 'Phlegm-Dampness Pattern (Tan Shi)',
-    badgeColor: '#0F766E',
-    badgeBg: '#CCFBF1',
-    summary:
-      'Heaviness, post-meal brain fog, puffiness, and sluggish lymphatic flow reflect damp accumulation obstructing clarity.',
-    modernCorrelate:
-      'Correlates closely with early insulin resistance (elevated triglycerides/fasting insulin), intestinal dysbiosis/SIBO fermentation, or sluggish bile flow.',
-    tcmStrategy:
-      'Dry Internal Dampness via brisk post-meal walking, aromatic digestive bitters, and clean fasting intervals between meals.',
-    favorFoods: ['Arugula, artichoke, celery & radish', 'Dried tangerine peel (Chen Pi) & ginger tea', 'Soaked adzuki beans & buckwheat'],
-    minimizeFoods: ['Heavy dairy, refined pastries & cold sweets', 'Constant grazing between meals'],
-    acupoints: 'SP-9 (Yinlingquan) & ST-40 (Fenglong)',
-    promptQuery: 'How do Spleen Dampness and post-meal brain fog connect to insulin sensitivity, bile flow, and SIBO?',
-  },
-  qi_stagnation: {
-    key: 'qi_stagnation',
-    title: 'Liver Qi Stagnation & Vagal Tension',
-    tcmName: 'Qi Stagnation Pattern (Qi Yu)',
-    badgeColor: '#7C3AED',
-    badgeBg: '#EDE9FE',
-    summary:
-      'Stress reactivity, neck tightness, sighing, and 1–3 AM awakenings reflect constrained smooth energetic circulation.',
-    modernCorrelate:
-      'Matches lowered heart rate variability (HRV), elevated catecholamine/cortisol reactivity, diaphragm tightness, and visceral motility sensitivity (IBS pattern).',
-    tcmStrategy:
-      'Course the Liver meridian daily with rhythmic outdoor walking, torso unwinding stretches, and sour-aromatic herbs.',
-    favorFoods: ['Crisp greens, broccoli sprouts & lemon water', 'Rosebud, mint, or chamomile infusion', 'Moderate fermented kimchi/sauerkraut'],
-    minimizeFoods: ['Excess alcohol at night & high-dose caffeine', 'Suppressing breaks during high-focus blocks'],
-    acupoints: 'LR-3 (Taichong) & PC-6 (Neiguan)',
-    promptQuery: 'How do Liver Qi stagnation and vagal tone explain stress headaches, 3am waking, and neck tension?',
-  },
-  blood_stasis: {
-    key: 'blood_stasis',
-    title: 'Microcirculatory & Blood Flow Sluggishness',
-    tcmName: 'Blood Stasis Pattern (Xue Yu)',
-    badgeColor: '#9D174D',
-    badgeBg: '#FCE7F3',
-    summary:
-      'Fixed stiffness, cool fingers, and slower tissue recovery point to suboptimal endothelial & microvascular flow.',
-    modernCorrelate:
-      'Links to endothelial nitric oxide reactivity, elevated hs-CRP or ferritin imbalance, and sedentary microcirculatory pooling.',
-    tcmStrategy:
-      'Warm vessels gently with daily Zone-2 movement, polyphenol-rich deeply pigmented plants, and diaphragmatic breathing.',
-    favorFoods: ['Beets, pomegranate, turmeric with black pepper', 'Hawthorn berry tea & dark leafy greens', 'Extra virgin olive oil & wild omega-3'],
-    minimizeFoods: ['Trans-fats, excess sitting > 90 min without movement', 'Ice-cold shocks to limbs'],
-    acupoints: 'SP-10 (Xuehai — Sea of Blood) & LI-4 (Hegu)',
-    promptQuery: 'How can functional vascular labs (hs-CRP, omega index, ferritin) and TCM Blood-invigorating habits improve microcirculation?',
-  },
-};
+import {
+  PatternKey,
+  ArchetypeProfile,
+  getLocalizedQuestions,
+  getLocalizedArchetype,
+  getAxisLabel,
+  findArchetypeBySaved,
+} from '../../src/features/constitutionData';
 
 export default function ConstitutionScreen() {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { profile, fetchProfile, saveProfile } = useProfileStore();
   const { isAuthenticated, canAccessChat, fullName } = useAuthStore();
 
+  const questions = getLocalizedQuestions(i18n.language);
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<boolean>(false);
@@ -403,7 +44,7 @@ export default function ConstitutionScreen() {
   const [showResults, setShowResults] = useState<boolean>(false);
 
   const [computedResult, setComputedResult] = useState<{
-    primary: ArchetypeProfile;
+    primaryKey: PatternKey;
     axes: Array<{ label: string; key: PatternKey; pct: number; color: string }>;
     pendingLifestyle?: Record<string, any>;
   } | null>(null);
@@ -414,28 +55,26 @@ export default function ConstitutionScreen() {
     }
   }, [isAuthenticated]);
 
-  // If user already has saved constitution and hasn't started answering, offer view
   const savedConstitutionTitle = profile?.lifestyle?.tcm_constitution;
+  const savedConstitutionKey = profile?.lifestyle?.tcm_constitution_key;
   const savedAxes = profile?.lifestyle?.constitution_scores;
 
   useEffect(() => {
     if (
-      savedConstitutionTitle &&
+      (savedConstitutionTitle || savedConstitutionKey) &&
       Array.isArray(savedAxes) &&
       savedAxes.length > 0 &&
       Object.keys(answers).length === 0 &&
       !showResults &&
       !computedResult
     ) {
-      const matched =
-        Object.values(ARCHETYPES).find((a) => a.title === savedConstitutionTitle) ||
-        ARCHETYPES.qi_deficiency;
-      setComputedResult({ primary: matched, axes: savedAxes });
+      const matched = findArchetypeBySaved(savedConstitutionTitle, savedConstitutionKey, i18n.language);
+      setComputedResult({ primaryKey: matched.key, axes: savedAxes });
       setShowResults(true);
     }
-  }, [savedConstitutionTitle]);
+  }, [savedConstitutionTitle, savedConstitutionKey]);
 
-  const currentQuestion = QUESTIONS[stepIndex];
+  const currentQuestion = questions[stepIndex];
 
   const computeAndPersist = async (finalAnswers: Record<string, number>) => {
     const raw: Record<PatternKey, number> = {
@@ -448,7 +87,7 @@ export default function ConstitutionScreen() {
       blood_stasis: 0,
     };
 
-    QUESTIONS.forEach((q) => {
+    questions.forEach((q) => {
       const optIdx = finalAnswers[q.id];
       if (optIdx !== undefined && q.options[optIdx]) {
         const sc = q.options[optIdx].scores;
@@ -458,7 +97,6 @@ export default function ConstitutionScreen() {
       }
     });
 
-    // Determine dominant pattern (if balanced >= 15 and no imbalance >= 8, balanced wins)
     const imbalanceKeys: PatternKey[] = [
       'qi_deficiency',
       'yang_deficiency',
@@ -483,33 +121,33 @@ export default function ConstitutionScreen() {
       Math.min(100, Math.max(12, Math.round((val / maxRef) * 100)));
 
     const axes = [
-      { label: 'Vital Qi Deficit', key: 'qi_deficiency' as PatternKey, pct: scalePct(raw.qi_deficiency, 12), color: '#D97706' },
-      { label: 'Yang Warmth Deficit', key: 'yang_deficiency' as PatternKey, pct: scalePct(raw.yang_deficiency, 10), color: '#0369A1' },
-      { label: 'Liver Qi Tension', key: 'qi_stagnation' as PatternKey, pct: scalePct(raw.qi_stagnation, 11), color: '#7C3AED' },
-      { label: 'Spleen Dampness', key: 'phlegm_dampness' as PatternKey, pct: scalePct(raw.phlegm_dampness, 11), color: '#0F766E' },
-      { label: 'Yin Fluid Deficit', key: 'yin_deficiency' as PatternKey, pct: scalePct(raw.yin_deficiency, 12), color: '#E11D48' },
-      { label: 'Harmony (Ping He)', key: 'balanced' as PatternKey, pct: scalePct(raw.balanced, 27), color: '#059669' },
+      { label: getAxisLabel('qi_deficiency', i18n.language), key: 'qi_deficiency' as PatternKey, pct: scalePct(raw.qi_deficiency, 12), color: '#D97706' },
+      { label: getAxisLabel('yang_deficiency', i18n.language), key: 'yang_deficiency' as PatternKey, pct: scalePct(raw.yang_deficiency, 10), color: '#0369A1' },
+      { label: getAxisLabel('qi_stagnation', i18n.language), key: 'qi_stagnation' as PatternKey, pct: scalePct(raw.qi_stagnation, 11), color: '#7C3AED' },
+      { label: getAxisLabel('phlegm_dampness', i18n.language), key: 'phlegm_dampness' as PatternKey, pct: scalePct(raw.phlegm_dampness, 11), color: '#0F766E' },
+      { label: getAxisLabel('yin_deficiency', i18n.language), key: 'yin_deficiency' as PatternKey, pct: scalePct(raw.yin_deficiency, 12), color: '#E11D48' },
+      { label: getAxisLabel('balanced', i18n.language), key: 'balanced' as PatternKey, pct: scalePct(raw.balanced, 27), color: '#059669' },
     ];
 
-    const primary = ARCHETYPES[primaryKey];
+    const primary: ArchetypeProfile = getLocalizedArchetype(primaryKey, i18n.language);
     const mergedLifestyle = {
       ...(profile?.lifestyle || {}),
       tcm_constitution: primary.title,
+      tcm_constitution_key: primaryKey,
       constitution_scores: axes,
       constitution_updated_at: getLocalDateISO(),
     };
 
-    setComputedResult({ primary, axes, pendingLifestyle: mergedLifestyle });
+    setComputedResult({ primaryKey, axes, pendingLifestyle: mergedLifestyle });
     setShowResults(true);
     setSaveError(null);
     setNeedsBaselineSetup(false);
 
     if (!isAuthenticated) {
-      setSaveError('Sign in to synchronize your constitution score with your personal health profile.');
+      setSaveError(t('constitutionUi.syncSignInErr'));
       return;
     }
 
-    // Persist into HealthProfile lifestyle JSONB so AI Chat, Home, and Profile adapt dynamically
     setSaving(true);
     setSavedSuccess(false);
     try {
@@ -521,7 +159,7 @@ export default function ConstitutionScreen() {
       if (err?.status === 404) {
         setNeedsBaselineSetup(true);
       } else {
-        setSaveError(err?.message || 'Unable to sync constitution to your Health Profile.');
+        setSaveError(err?.message || t('constitutionUi.syncErr'));
       }
     } finally {
       setSaving(false);
@@ -532,7 +170,7 @@ export default function ConstitutionScreen() {
     if (!computedResult?.pendingLifestyle) return;
     const cleanDob = setupDob.trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDob)) {
-      setSaveError('Please enter your Date of Birth in YYYY-MM-DD format.');
+      setSaveError(t('constitutionUi.dobErr'));
       return;
     }
     setSaving(true);
@@ -553,7 +191,7 @@ export default function ConstitutionScreen() {
       setSavedSuccess(true);
     } else {
       const storeErr = useProfileStore.getState().error;
-      setSaveError(storeErr || 'Unable to save baseline profile right now.');
+      setSaveError(storeErr || t('constitutionUi.profileSaveErr'));
     }
   };
 
@@ -561,7 +199,7 @@ export default function ConstitutionScreen() {
     const nextAnswers = { ...answers, [currentQuestion.id]: optIndex };
     setAnswers(nextAnswers);
 
-    if (stepIndex < QUESTIONS.length - 1) {
+    if (stepIndex < questions.length - 1) {
       setStepIndex(stepIndex + 1);
     } else {
       await computeAndPersist(nextAnswers);
@@ -576,18 +214,19 @@ export default function ConstitutionScreen() {
   };
 
   if (showResults && computedResult) {
-    const { primary, axes } = computedResult;
+    const primary = getLocalizedArchetype(computedResult.primaryKey, i18n.language);
+    const { axes } = computedResult;
     return (
       <SafeAreaView style={styles.safeContainer}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.topRow}>
             <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.75}>
               <AuraIcon name="arrow-left" size={16} color="#0D9488" strokeWidth={2.2} />
-              <Text style={styles.backBtnText}>Back</Text>
+              <Text style={styles.backBtnText}>{t('common.back')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.retakeBtn} onPress={handleRetake} activeOpacity={0.8}>
               <AuraIcon name="refresh-cw" size={13} color="#0D9488" strokeWidth={2.2} />
-              <Text style={styles.retakeBtnText}>Retake Assessment</Text>
+              <Text style={styles.retakeBtnText}>{t('constitutionUi.retakeBtn')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -597,7 +236,7 @@ export default function ConstitutionScreen() {
               <View style={[styles.archetypePill, { backgroundColor: primary.badgeBg }]}>
                 <AuraIcon name="compass" size={13} color={primary.badgeColor} strokeWidth={2.2} />
                 <Text style={[styles.archetypePillText, { color: primary.badgeColor }]}>
-                  PRIMARY PATTERN • {primary.tcmName.toUpperCase()}
+                  {t('constitutionUi.primaryPatternPrefix')} • {primary.tcmName.toUpperCase()}
                 </Text>
               </View>
               {saving ? (
@@ -605,7 +244,7 @@ export default function ConstitutionScreen() {
               ) : savedSuccess ? (
                 <View style={styles.savedChip}>
                   <AuraIcon name="check-circle" size={12} color="#15803D" strokeWidth={2.2} />
-                  <Text style={styles.savedChipText}>Synced to AI Profile</Text>
+                  <Text style={styles.savedChipText}>{t('constitutionUi.syncedChip')}</Text>
                 </View>
               ) : null}
             </View>
@@ -647,10 +286,10 @@ export default function ConstitutionScreen() {
                 }}
               >
                 <Text style={{ fontSize: 13, fontWeight: '800', color: '#0F766E' }}>
-                  Initialize Biometric Baseline to Save Assessment
+                  {t('constitutionUi.setupTitle')}
                 </Text>
                 <Text style={{ fontSize: 12, color: '#334155', lineHeight: 17 }}>
-                  Add your Date of Birth and Biological Sex so AuraHealth can persist this constitution into your AI consultation profile.
+                  {t('constitutionUi.setupDesc')}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <TextInput
@@ -665,7 +304,7 @@ export default function ConstitutionScreen() {
                       fontSize: 13,
                       color: '#0F172A',
                     }}
-                    placeholder="DOB (YYYY-MM-DD)"
+                    placeholder={t('constitutionUi.dobPlaceholder')}
                     value={setupDob}
                     onChangeText={setSetupDob}
                   />
@@ -690,7 +329,7 @@ export default function ConstitutionScreen() {
                             color: setupSex === sx ? '#FFFFFF' : '#475569',
                           }}
                         >
-                          {sx === 'female' ? 'F' : sx === 'male' ? 'M' : 'Other'}
+                          {sx === 'female' ? t('constitutionUi.sexF') : sx === 'male' ? t('constitutionUi.sexM') : t('constitutionUi.sexOther')}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -707,7 +346,7 @@ export default function ConstitutionScreen() {
                   }}
                 >
                   <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
-                    {saving ? 'Saving...' : 'Save & Sync Constitution to Profile'}
+                    {saving ? t('constitutionUi.savingText') : t('constitutionUi.saveSyncBtn')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -718,17 +357,17 @@ export default function ConstitutionScreen() {
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
               <AuraIcon name="bar-chart" size={17} color="#0D9488" strokeWidth={2.2} />
-              <Text style={styles.cardTitle}>6-Axis Constitutional Distribution</Text>
+              <Text style={styles.cardTitle}>{t('constitutionUi.distributionTitle')}</Text>
             </View>
             <Text style={styles.cardSub}>
-              Integrates Wang Qi constitutional tendencies with autonomic & metabolic balance
+              {t('constitutionUi.distributionSub')}
             </Text>
 
             <View style={styles.axesList}>
               {axes.map((ax) => (
                 <View key={ax.key} style={styles.axisRow}>
                   <View style={styles.axisLabelRow}>
-                    <Text style={styles.axisLabel}>{ax.label}</Text>
+                    <Text style={styles.axisLabel}>{getAxisLabel(ax.key, i18n.language)}</Text>
                     <Text style={[styles.axisPct, { color: ax.color }]}>{ax.pct}%</Text>
                   </View>
                   <View style={styles.axisTrack}>
@@ -748,7 +387,7 @@ export default function ConstitutionScreen() {
           <View style={styles.modernCard}>
             <View style={styles.boxHeader}>
               <AuraIcon name="microscope" size={15} color="#0369A1" strokeWidth={2.2} />
-              <Text style={styles.modernLabel}>MODERN FUNCTIONAL MEDICINE CORRELATES</Text>
+              <Text style={styles.modernLabel}>{t('constitutionUi.modernCorrelatesHead')}</Text>
             </View>
             <Text style={styles.boxBody}>{primary.modernCorrelate}</Text>
           </View>
@@ -756,7 +395,7 @@ export default function ConstitutionScreen() {
           <View style={styles.tcmCard}>
             <View style={styles.boxHeader}>
               <AuraIcon name="compass" size={15} color="#B45309" strokeWidth={2.2} />
-              <Text style={styles.tcmLabel}>TRADITIONAL TCM RESTORATION STRATEGY</Text>
+              <Text style={styles.tcmLabel}>{t('constitutionUi.tcmStrategyHead')}</Text>
             </View>
             <Text style={styles.boxBody}>{primary.tcmStrategy}</Text>
           </View>
@@ -765,12 +404,12 @@ export default function ConstitutionScreen() {
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
               <AuraIcon name="leaf" size={17} color="#059669" strokeWidth={2.2} />
-              <Text style={styles.cardTitle}>Food Energetics & Acupoint Guidance</Text>
+              <Text style={styles.cardTitle}>{t('constitutionUi.nutritionTitle')}</Text>
             </View>
 
             <View style={styles.foodGrid}>
               <View style={styles.foodColFavor}>
-                <Text style={[styles.foodColTitle, { color: '#065F46' }]}>FAVOR DAILY</Text>
+                <Text style={[styles.foodColTitle, { color: '#065F46' }]}>{t('constitutionUi.favorDailyHead')}</Text>
                 {primary.favorFoods.map((f, i) => (
                   <View key={i} style={styles.bulletRow}>
                     <AuraIcon name="check" size={12} color="#059669" strokeWidth={2.5} />
@@ -780,7 +419,7 @@ export default function ConstitutionScreen() {
               </View>
 
               <View style={styles.foodColAvoid}>
-                <Text style={[styles.foodColTitle, { color: '#991B1B' }]}>MINIMIZE</Text>
+                <Text style={[styles.foodColTitle, { color: '#991B1B' }]}>{t('constitutionUi.minimizeHead')}</Text>
                 {primary.minimizeFoods.map((f, i) => (
                   <View key={i} style={styles.bulletRow}>
                     <AuraIcon name="x" size={12} color="#DC2626" strokeWidth={2.5} />
@@ -792,7 +431,7 @@ export default function ConstitutionScreen() {
 
             <View style={styles.acupointBanner}>
               <AuraIcon name="sparkles" size={14} color="#0F766E" strokeWidth={2.2} />
-              <Text style={styles.acupointText}>Key Acupressure Points: {primary.acupoints}</Text>
+              <Text style={styles.acupointText}>{t('constitutionUi.acupointsPrefix')}: {primary.acupoints}</Text>
             </View>
           </View>
 
@@ -816,7 +455,7 @@ export default function ConstitutionScreen() {
             activeOpacity={0.85}
           >
             <AuraIcon name="message-circle" size={16} color="#FFFFFF" strokeWidth={2.2} />
-            <Text style={styles.consultBtnText}>Consult Aura About My Constitution</Text>
+            <Text style={styles.consultBtnText}>{t('constitutionUi.consultBtn')}</Text>
             <AuraIcon name="arrow-right" size={15} color="#FFFFFF" strokeWidth={2.2} />
           </TouchableOpacity>
 
@@ -826,8 +465,7 @@ export default function ConstitutionScreen() {
     );
   }
 
-  // Interactive Assessment Stepper UI
-  const progressPct = Math.round(((stepIndex + 1) / QUESTIONS.length) * 100);
+  const progressPct = Math.round(((stepIndex + 1) / questions.length) * 100);
 
   return (
     <SafeAreaView style={styles.safeContainer}>
@@ -843,12 +481,12 @@ export default function ConstitutionScreen() {
           >
             <AuraIcon name="arrow-left" size={16} color="#0D9488" strokeWidth={2.2} />
             <Text style={styles.backBtnText}>
-              {stepIndex > 0 ? 'Previous Question' : 'Back'}
+              {stepIndex > 0 ? t('constitutionUi.prevQuestion') : t('common.back')}
             </Text>
           </TouchableOpacity>
 
           <Text style={styles.stepCounter}>
-            {stepIndex + 1} of {QUESTIONS.length}
+            {t('constitutionUi.stepCounter', { current: stepIndex + 1, total: questions.length })}
           </Text>
         </View>
 
@@ -901,7 +539,7 @@ export default function ConstitutionScreen() {
         <View style={styles.infoFooter}>
           <AuraIcon name="shield-check" size={15} color="#0D9488" strokeWidth={2} />
           <Text style={styles.infoFooterText}>
-            Your constitutional profile synchronizes with AI Consultations to personalize TCM energetics alongside lab markers.
+            {t('constitutionUi.setupDesc')}
           </Text>
         </View>
       </ScrollView>

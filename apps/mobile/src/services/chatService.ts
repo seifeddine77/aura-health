@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { apiClient } from './apiClient';
 
 export interface StreamEvent {
@@ -29,7 +30,175 @@ const EMERGENCY_KEYWORDS = [
   'etouffement',
   'ne peux plus respirer',
   'suicider',
+  'ألم حاد في الصدر',
+  'أزمة قلبية',
+  'جلطة قلبية',
+  'لا أستطيع التنفس',
+  'ضيق تنفس حاد',
+  'اختناق',
+  'أريد الانتحار',
+  'نزيف حاد',
 ];
+
+function processSseBlocks(
+  blocks: string[],
+  state: { effectiveConvId: string; hasReceivedTokens: boolean; doneDispatched: boolean; terminal: boolean },
+  callbacks: {
+    onToken?: (token: string) => void;
+    onEmergency?: (payload: any) => void;
+    onDone?: (conversationId: string) => void;
+    onError?: (error: string, statusCode?: number) => void;
+  }
+) {
+  for (const block of blocks) {
+    if (state.terminal) return;
+    const trimmedBlock = block.trim();
+    if (!trimmedBlock) continue;
+
+    const dataPrefix = 'data: ';
+    const dataIndex = trimmedBlock.indexOf(dataPrefix);
+    if (dataIndex === -1) continue;
+
+    const jsonStr = trimmedBlock.substring(dataIndex + dataPrefix.length).trim();
+    try {
+      const data: StreamEvent = JSON.parse(jsonStr);
+      if (data.type === 'token' && data.content) {
+        state.hasReceivedTokens = true;
+        if (data.conversation_id) {
+          state.effectiveConvId = data.conversation_id;
+        }
+        callbacks.onToken?.(data.content);
+      } else if (data.type === 'emergency') {
+        state.terminal = true;
+        callbacks.onEmergency?.(data);
+        return;
+      } else if (data.type === 'done') {
+        if (data.conversation_id) {
+          state.effectiveConvId = data.conversation_id;
+        }
+        state.doneDispatched = true;
+        state.terminal = true;
+        callbacks.onDone?.(state.effectiveConvId);
+        return;
+      } else if (data.type === 'error') {
+        state.terminal = true;
+        callbacks.onError?.(data.detail || 'Streaming error', 500);
+        return;
+      }
+    } catch (jsonErr) {
+      if (__DEV__) console.warn('Malformed SSE chunk ignored', jsonErr);
+    }
+  }
+}
+
+function streamViaXmlHttpRequest(
+  url: string,
+  token: string,
+  payloadJson: string,
+  state: { effectiveConvId: string; hasReceivedTokens: boolean; doneDispatched: boolean; terminal: boolean },
+  callbacks: {
+    onToken?: (token: string) => void;
+    onEmergency?: (payload: any) => void;
+    onDone?: (conversationId: string) => void;
+    onError?: (error: string, statusCode?: number) => void;
+  }
+): Promise<void> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    let seenChars = 0;
+    let buffer = '';
+
+    const consumeIncremental = (isFinal: boolean) => {
+      if (state.terminal) return;
+      const text = xhr.responseText || '';
+      if (text.length > seenChars) {
+        buffer += text.slice(seenChars);
+        seenChars = text.length;
+        const blocks = buffer.split('\n\n');
+        buffer = isFinal ? '' : blocks.pop() || '';
+        processSseBlocks(blocks, state, callbacks);
+      } else if (isFinal && buffer.trim()) {
+        const blocks = buffer.split('\n\n');
+        buffer = '';
+        processSseBlocks(blocks, state, callbacks);
+      }
+    };
+
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Accept', 'text/event-stream');
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.timeout = 60000;
+
+    xhr.onprogress = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        consumeIncremental(false);
+      }
+    };
+
+    xhr.onload = () => {
+      if (state.terminal) {
+        resolve();
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        let errMsg = `Consultation request rejected (${xhr.status}).`;
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          if (typeof parsed?.detail === 'string') {
+            errMsg = parsed.detail;
+          }
+        } catch {
+          // Keep generic HTTP error text
+        }
+        if (xhr.status === 401) {
+          apiClient.triggerUnauthorized();
+        }
+        callbacks.onError?.(errMsg, xhr.status);
+        resolve();
+        return;
+      }
+
+      consumeIncremental(true);
+      if (!state.terminal && !state.doneDispatched) {
+        if (state.hasReceivedTokens) {
+          callbacks.onDone?.(state.effectiveConvId);
+        } else {
+          callbacks.onError?.('Stream ended without receiving an assistant response.', 500);
+        }
+      }
+      resolve();
+    };
+
+    xhr.onerror = () => {
+      if (state.terminal) {
+        resolve();
+        return;
+      }
+      if (!state.hasReceivedTokens) {
+        callbacks.onError?.('Unable to connect to AuraHealth consultation server.', 0);
+      } else {
+        callbacks.onDone?.(state.effectiveConvId);
+      }
+      resolve();
+    };
+
+    xhr.ontimeout = () => {
+      if (state.terminal) {
+        resolve();
+        return;
+      }
+      if (!state.hasReceivedTokens) {
+        callbacks.onError?.('Consultation request timed out. Please retry.', 408);
+      } else {
+        callbacks.onDone?.(state.effectiveConvId);
+      }
+      resolve();
+    };
+
+    xhr.send(payloadJson);
+  });
+}
 
 export async function sendChatMessageStream(
   content: string,
@@ -60,9 +229,25 @@ export async function sendChatMessageStream(
     return;
   }
 
-  let effectiveConvId = conversationId || `conv-${Date.now()}`;
-  let hasReceivedTokens = false;
-  let doneDispatched = false;
+  const state = {
+    effectiveConvId: conversationId || `conv-${Date.now()}`,
+    hasReceivedTokens: false,
+    doneDispatched: false,
+    terminal: false,
+  };
+  const callbacks = { onToken, onEmergency, onDone, onError };
+  const payloadJson = JSON.stringify({
+    content,
+    conversation_id: conversationId,
+    attachments,
+  });
+
+  // React Native native runtimes (Hermes) lack fetch ReadableStream support; XHR streams incrementally across iOS, Android, and fallback browsers.
+  const canUseFetchStream = Platform.OS === 'web' && typeof ReadableStream !== 'undefined';
+  if (!canUseFetchStream && typeof XMLHttpRequest !== 'undefined') {
+    await streamViaXmlHttpRequest(`${baseUrl}/v1/chat/stream`, token, payloadJson, state, callbacks);
+    return;
+  }
 
   try {
     const response = await fetch(`${baseUrl}/v1/chat/stream`, {
@@ -72,11 +257,7 @@ export async function sendChatMessageStream(
         Accept: 'text/event-stream',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({
-        content,
-        conversation_id: conversationId,
-        attachments,
-      }),
+      body: payloadJson,
     });
 
     if (!response.ok) {
@@ -89,11 +270,14 @@ export async function sendChatMessageStream(
       } catch (err) {
         if (__DEV__) console.warn('Failed reading SSE error payload', err);
       }
+      if (response.status === 401) {
+        apiClient.triggerUnauthorized();
+      }
       onError?.(errMsg, response.status);
       return;
     }
 
-    if (!response.body) {
+    if (!response.body || typeof response.body.getReader !== 'function') {
       onError?.('Streaming transport unavailable from API response.', 500);
       return;
     }
@@ -107,59 +291,28 @@ export async function sendChatMessageStream(
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n\n');
-      buffer = lines.pop() || '';
-
-      for (const block of lines) {
-        const trimmedBlock = block.trim();
-        if (!trimmedBlock) continue;
-
-        const dataPrefix = 'data: ';
-        const dataIndex = trimmedBlock.indexOf(dataPrefix);
-        if (dataIndex !== -1) {
-          const jsonStr = trimmedBlock.substring(dataIndex + dataPrefix.length).trim();
-          try {
-            const data: StreamEvent = JSON.parse(jsonStr);
-
-            if (data.type === 'token' && data.content) {
-              hasReceivedTokens = true;
-              if (data.conversation_id) {
-                effectiveConvId = data.conversation_id;
-              }
-              onToken?.(data.content);
-            } else if (data.type === 'emergency') {
-              onEmergency?.(data);
-              return;
-            } else if (data.type === 'done') {
-              if (data.conversation_id) {
-                effectiveConvId = data.conversation_id;
-              }
-              doneDispatched = true;
-              onDone?.(effectiveConvId);
-              return;
-            } else if (data.type === 'error') {
-              onError?.(data.detail || 'Streaming error', 500);
-              return;
-            }
-          } catch (jsonErr) {
-            if (__DEV__) console.warn('Malformed SSE chunk ignored', jsonErr);
-          }
-        }
-      }
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() || '';
+      processSseBlocks(blocks, state, callbacks);
+      if (state.terminal) return;
     }
 
-    if (!doneDispatched) {
-      if (hasReceivedTokens) {
-        onDone?.(effectiveConvId);
+    if (buffer.trim() && !state.terminal) {
+      processSseBlocks(buffer.split('\n\n'), state, callbacks);
+    }
+
+    if (!state.doneDispatched && !state.terminal) {
+      if (state.hasReceivedTokens) {
+        onDone?.(state.effectiveConvId);
       } else {
         onError?.('Stream ended without receiving an assistant response.', 500);
       }
     }
   } catch (err: any) {
-    if (!hasReceivedTokens) {
+    if (!state.hasReceivedTokens && !state.terminal) {
       onError?.(err?.message || 'Unable to connect to AuraHealth consultation server.', 0);
-    } else {
-      onDone?.(effectiveConvId);
+    } else if (!state.doneDispatched && !state.terminal) {
+      onDone?.(state.effectiveConvId);
     }
   }
 }

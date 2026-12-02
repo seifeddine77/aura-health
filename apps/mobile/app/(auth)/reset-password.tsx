@@ -36,15 +36,15 @@ export default function ResetPasswordScreen() {
     setError(null);
     setSuccess(null);
     if (!token.trim()) {
-      setError('Please enter your password reset token.');
+      setError(t('authExtra.resetTokenRequired'));
       return;
     }
     if (!newPassword || newPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
+      setError(t('authExtra.shortPasswordErr'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('authExtra.passwordsMismatchErr'));
       return;
     }
 
@@ -56,7 +56,7 @@ export default function ResetPasswordScreen() {
         router.replace('/(auth)/login');
       }, 1500);
     } catch (err: any) {
-      setError(err?.message || 'Unable to update password.');
+      setError(err?.message || t('authExtra.resetFailedErr'));
     } finally {
       setLoading(false);
     }
@@ -103,7 +103,7 @@ export default function ResetPasswordScreen() {
               <Text style={styles.label}>{t('auth.resetTokenLabel')}</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Paste reset token"
+                placeholder={t('authExtra.resetTokenPlaceholder')}
                 placeholderTextColor="#94A3B8"
                 value={token}
                 onChangeText={setToken}
@@ -120,7 +120,7 @@ export default function ResetPasswordScreen() {
                 secureTextEntry
               />
 
-              <Text style={styles.label}>Confirm Password</Text>
+              <Text style={styles.label}>{t('authExtra.confirmPasswordLabel')}</Text>
               <TextInput
                 style={styles.input}
                 placeholder={t('auth.passwordPlaceholder')}

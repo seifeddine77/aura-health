@@ -166,7 +166,7 @@ export default function ChatScreen() {
         );
       }
     } catch (err: any) {
-      setLoadError(err?.message || 'Unable to load conversation from server.');
+      setLoadError(err?.message || t('chatExtra.loadErr'));
     }
   };
 
@@ -448,12 +448,12 @@ export default function ChatScreen() {
                     <AuraIcon name="alert-triangle" size={16} color="#DC2626" strokeWidth={2.2} />
                     <Text style={{ fontSize: 13, fontWeight: '800', color: '#991B1B' }}>
                       {item.errorStatus === 429
-                        ? 'Daily Consultation Quota Reached'
+                        ? t('chatExtra.quotaTitle')
                         : item.errorStatus === 403
-                        ? 'Consent Required'
+                        ? t('chatExtra.consentTitle')
                         : item.errorStatus === 401
-                        ? 'Authentication Required'
-                        : 'Consultation Unavailable'}
+                        ? t('chatExtra.authTitle')
+                        : t('chatExtra.unavailTitle')}
                     </Text>
                   </View>
                   <Text style={{ fontSize: 13, color: '#7F1D1D', lineHeight: 19 }}>{item.content}</Text>
@@ -660,7 +660,7 @@ export default function ChatScreen() {
               activeOpacity={0.8}
             >
               <AuraIcon name="upload-cloud" size={15} color="#0F766E" strokeWidth={2} />
-              <Text style={styles.uploadNewLinkText}>Upload or Enter New Lab Report</Text>
+              <Text style={styles.uploadNewLinkText}>{t('chatExtra.uploadOrEnterLab')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -673,7 +673,7 @@ export default function ChatScreen() {
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <AuraIcon name="file-text" size={20} color="#0D9488" strokeWidth={2.2} />
-                <Text style={styles.modalTitle}>Physician Discussion Sheet</Text>
+                <Text style={styles.modalTitle}>{t('chatExtra.doctorSheetTitle')}</Text>
               </View>
               <TouchableOpacity onPress={() => setShowSummaryModal(false)} activeOpacity={0.7}>
                 <AuraIcon name="x" size={20} color="#64748B" strokeWidth={2} />
@@ -682,20 +682,20 @@ export default function ChatScreen() {
 
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
               <Text style={styles.modalSub}>
-                Dynamically synthesized from your current dialogue for medical review.
+                {t('chatExtra.doctorSheetSub')}
               </Text>
 
               {copiedBanner && (
                 <View style={styles.copiedToast}>
                   <AuraIcon name="check-circle" size={14} color="#15803D" strokeWidth={2.2} />
                   <Text style={styles.copiedToastText}>
-                    Physician sheet copied to clipboard cleanly.
+                    {t('chatExtra.copiedBanner')}
                   </Text>
                 </View>
               )}
 
               <View style={styles.sheetSection}>
-                <Text style={styles.sheetLabel}>PATIENT INQUIRIES DISCUSSED</Text>
+                <Text style={styles.sheetLabel}>{t('chatExtra.userInquiriesHead')}</Text>
                 {doctorSummary.userQueries.length > 0 ? (
                   doctorSummary.userQueries.map((q, i) => (
                     <Text key={i} style={styles.sheetBody}>
@@ -703,17 +703,17 @@ export default function ChatScreen() {
                     </Text>
                   ))
                 ) : (
-                  <Text style={styles.sheetBody}>• General preventive integrative inquiry</Text>
+                  <Text style={styles.sheetBody}>• {t('chatExtra.defaultInquiry')}</Text>
                 )}
               </View>
 
               <View style={styles.sheetSection}>
-                <Text style={styles.sheetLabel}>INTEGRATIVE PHYSIOLOGICAL THEMES</Text>
+                <Text style={styles.sheetLabel}>{t('chatExtra.integrativeThemesHead')}</Text>
                 <Text style={styles.sheetBody}>{doctorSummary.themesCombined}</Text>
               </View>
 
               <View style={styles.sheetSection}>
-                <Text style={styles.sheetLabel}>SUGGESTED FOLLOW-UPS & LAB CONTEXT</Text>
+                <Text style={styles.sheetLabel}>{t('chatExtra.followUpsHead')}</Text>
                 {doctorSummary.followUps.map((f, i) => (
                   <Text key={i} style={styles.sheetBody}>
                     • {f}
@@ -722,7 +722,7 @@ export default function ChatScreen() {
               </View>
 
               <View style={styles.sheetSection}>
-                <Text style={styles.sheetLabel}>QUESTIONS TO ASK YOUR DOCTOR</Text>
+                <Text style={styles.sheetLabel}>{t('chatExtra.questionsHead')}</Text>
                 {doctorSummary.questions.map((q, i) => (
                   <Text key={i} style={styles.sheetBody}>
                     {i + 1}. {q}
@@ -739,7 +739,7 @@ export default function ChatScreen() {
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <AuraIcon name="copy" size={14} color="#334155" strokeWidth={2} />
-                  <Text style={styles.modalCloseBtnText}>Copy Text</Text>
+                  <Text style={styles.modalCloseBtnText}>{t('chatExtra.copyTextBtn')}</Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity
@@ -748,7 +748,7 @@ export default function ChatScreen() {
                 activeOpacity={0.85}
               >
                 <AuraIcon name="printer" size={14} color="#FFFFFF" strokeWidth={2.2} />
-                <Text style={styles.modalShareBtnText}>Print / Export</Text>
+                <Text style={styles.modalShareBtnText}>{t('chatExtra.printExportBtn')}</Text>
               </TouchableOpacity>
             </View>
           </View>

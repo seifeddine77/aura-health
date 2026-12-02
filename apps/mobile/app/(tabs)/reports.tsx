@@ -74,12 +74,12 @@ export default function ReportsScreen() {
       setUserReports([]);
       setBannerMessage({
         type: 'error',
-        text: err?.message || 'Unable to load your saved lab panels.',
+        text: err?.message || t('reportModal.loadErr'),
       });
     } finally {
       setLoadingList(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -95,7 +95,7 @@ export default function ReportsScreen() {
     setIsUploading(true);
     setBannerMessage({
       type: 'info',
-      text: `Extracting biomarkers from ${fallbackName}...`,
+      text: t('reportModal.extractingBanner', { name: fallbackName }),
     });
     try {
       const formData = new FormData();
@@ -119,7 +119,7 @@ export default function ReportsScreen() {
       setIsUploading(false);
       setBannerMessage({
         type: 'error',
-        text: err?.message || 'Unable to parse file. Try "Log Manually / Paste Text" below.',
+        text: err?.message || t('reportModal.parseErr'),
       });
     }
   };
@@ -150,7 +150,7 @@ export default function ReportsScreen() {
     } catch (err: any) {
       setBannerMessage({
         type: 'error',
-        text: err?.message || 'Document picker failed. Please try logging manually.',
+        text: err?.message || t('reportModal.pickerErr'),
       });
     }
   };
@@ -165,7 +165,7 @@ export default function ReportsScreen() {
       if (!perm.granted) {
         setBannerMessage({
           type: 'error',
-          text: 'Photo library permission is needed to attach lab report photos.',
+          text: t('reportModal.photoPermErr'),
         });
         return;
       }
@@ -184,7 +184,7 @@ export default function ReportsScreen() {
     } catch (err: any) {
       setBannerMessage({
         type: 'error',
-        text: err?.message || 'Unable to select image.',
+        text: err?.message || t('reportModal.imageErr'),
       });
     }
   };
@@ -194,10 +194,10 @@ export default function ReportsScreen() {
     setManualQuotaHit(false);
     setSubmittingManual(true);
     try {
-      let payload: any = { panel_name: panelName.trim() || 'Manual Lab Entry' };
+      let payload: any = { panel_name: panelName.trim() || t('reports.logManually') };
       if (manualMode === 'paste') {
         if (!rawPasteText.trim()) {
-          setManualError('Paste your laboratory biomarker values or switch to Structured Fields.');
+          setManualError(t('reportModal.pasteRequiredErr'));
           setSubmittingManual(false);
           return;
         }
@@ -211,7 +211,7 @@ export default function ReportsScreen() {
             unit: r.unit.trim() || undefined,
           }));
         if (parsed.length === 0) {
-          setManualError('Enter at least one valid numeric biomarker value.');
+          setManualError(t('reportModal.markerRequiredErr'));
           setSubmittingManual(false);
           return;
         }
@@ -231,7 +231,7 @@ export default function ReportsScreen() {
       if (err?.status === 429) {
         setManualQuotaHit(true);
       }
-      setManualError(err?.message || 'Failed to save manual biomarker panel.');
+      setManualError(err?.message || t('reportModal.manualSaveErr'));
     }
   };
 
@@ -242,7 +242,7 @@ export default function ReportsScreen() {
       await apiClient.deleteReport(deleteTarget.id);
       setUserReports((prev) => prev.filter((r) => r.id !== deleteTarget.id));
     } catch {
-      setBannerMessage({ type: 'error', text: 'Could not delete report right now.' });
+      setBannerMessage({ type: 'error', text: t('reportModal.deleteErr') });
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -393,8 +393,8 @@ export default function ReportsScreen() {
                         `Lab Panel (${item.report_date})`}
                     </Text>
                     <Text style={styles.historyMarkerCount}>
-                      {item.report_date} • {item.results ? `${item.results.length} Biomarkers` : 'Analyzed'}
-                      {attentionCount > 0 ? ` • ${attentionCount} Flagged` : ' • Balanced'}
+                      {item.report_date} • {item.results ? `${item.results.length} ${t('reportModal.biomarkersUnit')}` : t('reportModal.analyzedLabel')}
+                      {attentionCount > 0 ? ` • ${attentionCount} ${t('reportModal.flaggedTag')}` : ` • ${t('reportModal.balancedTag')}`}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -493,7 +493,7 @@ export default function ReportsScreen() {
                       />
                       <TextInput
                         style={[styles.modalInput, { flex: 0.9 }]}
-                        placeholder="Value"
+                        placeholder={t('reportModal.valuePlaceholder')}
                         keyboardType="numeric"
                         value={row.value}
                         onChangeText={(val) => {
@@ -504,7 +504,7 @@ export default function ReportsScreen() {
                       />
                       <TextInput
                         style={[styles.modalInput, { flex: 0.9 }]}
-                        placeholder="Unit"
+                        placeholder={t('reportModal.unitPlaceholder')}
                         value={row.unit}
                         onChangeText={(val) => {
                           const next = [...markerRows];
@@ -540,7 +540,7 @@ export default function ReportsScreen() {
                         }}
                       >
                         <Text style={{ fontSize: 12, fontWeight: '800', color: '#0D9488' }}>
-                          Upgrade to AuraHealth Premium for Unlimited Labs
+                          {t('reportModal.upgradeCtaBanner')}
                         </Text>
                       </TouchableOpacity>
                     )}

@@ -71,10 +71,16 @@ def handle_revenuecat_webhook(
     db: Session = Depends(get_db),
 ):
     """Webhook handling subscription purchase, renewal, and expiration events from RevenueCat."""
-    # Verify webhook secret if configured in production
+    if settings.is_production and not settings.REVENUECAT_WEBHOOK_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="RevenueCat webhook secret is not configured.",
+        )
+
+    # Verify webhook secret if configured
     if settings.REVENUECAT_WEBHOOK_SECRET:
         expected = f"Bearer {settings.REVENUECAT_WEBHOOK_SECRET}"
-        if authorization != expected:
+        if not hmac.compare_digest(authorization or "", expected):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Unauthorized webhook signature.",

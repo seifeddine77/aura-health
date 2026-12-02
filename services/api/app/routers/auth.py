@@ -1,6 +1,7 @@
 import uuid
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from pydantic import BaseModel, EmailStr, Field
@@ -8,7 +9,10 @@ from pydantic import BaseModel, EmailStr, Field
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import (
+    security_bearer,
     get_current_user_id,
+    get_verified_token_user_id,
+    decode_access_token,
     create_dev_token,
     hash_password,
     verify_password,
@@ -30,7 +34,7 @@ router = APIRouter(prefix="/v1/auth", tags=["Auth & Onboarding"])
 
 
 class SyncUserRequest(BaseModel):
-    email: EmailStr
+    email: Optional[EmailStr] = None
     locale: str = "en"
 
 
@@ -261,11 +265,29 @@ def get_or_create_dev_token(
 @router.post("/sync", response_model=AuthStatusResponse)
 def sync_authenticated_user(
     body: SyncUserRequest,
-    user_id: uuid.UUID = Depends(get_current_user_id),
+    user_id: uuid.UUID = Depends(get_verified_token_user_id),
     db: Session = Depends(get_db),
+    auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
 ):
     """Sync user record from authentication and return onboarding/consent status."""
-    user = get_or_create_user(db, user_id=user_id, email=body.email, locale=body.locale)
+    resolved_email = str(body.email).lower().strip() if body.email else ""
+    if not resolved_email and auth and hasattr(auth, "credentials") and auth.credentials:
+        claims = decode_access_token(auth.credentials)
+        resolved_email = str(claims.get("email") or "").lower().strip()
+    if not resolved_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email address is required to synchronize account.",
+        )
+
+    existing = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    if existing and existing.deleted_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This account has been deactivated.",
+        )
+
+    user = get_or_create_user(db, user_id=user_id, email=resolved_email, locale=body.locale)
     consent_status = get_user_consent_status(db, user_id=user_id)
     return AuthStatusResponse(
         user=UserResponse.model_validate(user),
